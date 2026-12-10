@@ -1,0 +1,53 @@
+{
+  "name": "pets-office",
+  "version": "1.0.0",
+  "description": "A pixel-art office where your AI coding agents (Claude Code, Codex) work as little pets. Read-only: it only watches, never touches.",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "pixel-art",
+    "dashboard",
+    "visualization",
+    "cli",
+    "tailscale"
+  ],
+  "homepage": "https://github.com/Ekzzzzzz/pets-office#readme",
+  "bugs": {
+    "url": "https://github.com/Ekzzzzzz/pets-office/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ekzzzzzz/pets-office.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pets-office": "dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "README.*.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.server.json && vite build",
+    "dev:web": "vite",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.2.4"
+  }
+}
