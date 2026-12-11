@@ -7,11 +7,12 @@ export type Actividad = 'comando' | 'edita' | 'lee' | 'web' | 'delega' | 'espera
 /** Qué tipo de herramienta usa (cambia lo que se ve en su monitor y en su mano). */
 export function actividad(h?: string): Actividad {
   if (!h) return 'otra';
-  if (/^(Bash|exec|shell|exec_command|BashOutput|KillShell)$/.test(h)) return 'comando';
-  if (/^(Edit|Write|MultiEdit|NotebookEdit|apply_patch)$/.test(h)) return 'edita';
-  if (/^(Read|Grep|Glob|LS|view_image)$/.test(h)) return 'lee';
+  if (/^(Bash|exec|shell|exec_command|BashOutput|KillShell|run_shell_command)$/.test(h)) return 'comando';
+  if (/^(Edit|Write|MultiEdit|NotebookEdit|apply_patch|replace|write_file)$/.test(h)) return 'edita';
+  // grep_search y search_file_content (Gemini) llevan "search" en el nombre: van antes que 'web'
+  if (/^(Read|Grep|Glob|LS|view_image|read_file|read_many_files|grep_search|search_file_content|glob|list_directory)$/.test(h)) return 'lee';
   if (/^Web|^web_|search/i.test(h)) return 'web';
-  if (/^(Agent|Task|spawn_agent)$/.test(h)) return 'delega';
+  if (/^(Agent|Task|spawn_agent|invoke_agent)$/.test(h)) return 'delega';
   if (/^(wait|wait_agent|TaskOutput)$/.test(h)) return 'espera_ayudante';
   return 'otra';
 }

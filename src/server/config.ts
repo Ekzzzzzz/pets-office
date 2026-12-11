@@ -17,6 +17,8 @@ export interface Config {
 }
 
 const MASCOTAS_CLAUDE = ['gato', 'perro', 'conejo', 'zorro'];
+const MASCOTA: Record<TipoCli, string> = { claude: 'gato', codex: 'hamster', gemini: 'buho' };
+const BASE: Record<TipoCli, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' };
 
 export function expandir(ruta: string, home = os.homedir()): string {
   if (ruta === '~') return home;
@@ -92,17 +94,17 @@ export function cargarConfig(op: OpcionesConfig = {}): Config {
   for (const c of lista) porCarpeta.set(c.carpeta, { ...porCarpeta.get(c.carpeta), ...c });
 
   const cuentas: CuentaConfig[] = [];
-  const cuenta = { claude: 0, codex: 0 };
+  const cuenta = { claude: 0, codex: 0, gemini: 0 };
   for (const c of porCarpeta.values()) {
     const n = cuenta[c.tipo]++;
-    const base = c.tipo === 'claude' ? 'Claude' : 'Codex';
+    const base = BASE[c.tipo];
     const nombre = c.nombre ?? (n === 0 ? base : `${base} ${String.fromCharCode(65 + n)}`);
     cuentas.push({
       id: `${c.tipo}-${cuentas.length + 1}`,
       nombre,
       tipo: c.tipo,
       carpeta: c.carpeta,
-      mascota: c.mascota ?? (c.tipo === 'codex' ? 'hamster' : MASCOTAS_CLAUDE[n % MASCOTAS_CLAUDE.length]),
+      mascota: c.mascota ?? (c.tipo === 'claude' ? MASCOTAS_CLAUDE[n % MASCOTAS_CLAUDE.length] : MASCOTA[c.tipo]),
     });
   }
 

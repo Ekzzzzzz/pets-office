@@ -94,13 +94,15 @@ interface Props {
   angosto?: boolean;
   /** Solo para volver a armar el plano al cambiar de idioma (los nombres de las salas se traducen). */
   lang?: string;
+  /** v4: la oficina vestida de Navidad (lucecitas en las paredes y un arbolito en la sala de estar). */
+  navidad?: boolean;
 }
 
-export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, lang }: Props) {
+export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, lang, navidad = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const movs = useRef(new Map<string, Mov>());
-  const datos = useRef({ foto, seleccionado });
-  datos.current = { foto, seleccionado };
+  const datos = useRef({ foto, seleccionado, navidad });
+  datos.current = { foto, seleccionado, navidad };
   const memoria = useRef(memoriaNueva());
   const pl = useMemo(() => plano(foto, memoria.current, angosto ? { anchoMax: ANCHO_CELULAR } : {}), [foto, angosto, lang]);
   const plRef = useRef(pl);
@@ -140,14 +142,14 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
       const inicio = performance.now();
       const dt = Math.min(0.1, (t - antes) / 1000);
       antes = t;
-      const { foto, seleccionado } = datos.current;
+      const { foto, seleccionado, navidad } = datos.current;
       const p = plRef.current;
       const ahora = Date.now();
       LETRA = Math.min(2, Math.max(1, 0.62 / esc()));
       ctx.imageSmoothingEnabled = false;
 
       // 1) el fondo (pisos, paredes y muebles fijos) se pinta una vez por plano; encima, lo que se mueve
-      const clave = `${idioma()}|${p.W}x${p.H}|${p.salas.map((s) => `${s.id},${s.x},${s.y},${s.w},${s.puertaX}`).join(';')}`;
+      const clave = `${idioma()}|${navidad}|${p.W}x${p.H}|${p.salas.map((s) => `${s.id},${s.x},${s.y},${s.w},${s.puertaX}`).join(';')}`;
       if (fondo?.clave !== clave) {
         // el plano cambió (un departamento creció, pasó a otro piso, o se giró el celular): quien está en una sala
         // se mueve con ella; quien iba por un pasillo aparece en su destino. Así nadie cruza paredes para "volver".
@@ -162,7 +164,7 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
             Object.assign(m, { ruta: [], clave: '', espera: 0 });
           }
         }
-        fondo = { clave, cv: pintarFondo(p) };
+        fondo = { clave, cv: pintarFondo(p, navidad) };
       }
       planoAntes = p;
       ctx.drawImage(fondo.cv, 0, 0);
@@ -170,6 +172,12 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
       const sen = new Map(foto.agentes.map((a) => [a.id, senales(a, ahora)]));
       dibujarPasillos(ctx, p, foto, t, t - ascensor < 1800);
       for (const s of p.salas) dibujarSala(ctx, s, p, foto, porId, t, ahora);
+      // v4: las cámaras de seguridad (arriba a la derecha de cada sala) y, en Navidad, las lucecitas
+      for (const s of p.salas) {
+        if (s.tipo !== 'ceo') camara(ctx, s, t);
+        if (navidad) lucecitas(ctx, s, t);
+      }
+      if (navidad) arbolitoLuces(ctx, p, t);
 
       // 2) quién va a dónde
       const destinos = new Map<string, Lugar>(p.lugares);
@@ -491,7 +499,7 @@ function ventana(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 // ---------------------------------------------------------------------------------------------
 // El fondo: se pinta una sola vez por plano (pisos, paredes, puertas y muebles que no se mueven).
 
-function pintarFondo(p: Plano): HTMLCanvasElement {
+function pintarFondo(p: Plano, navidad = false): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = p.W;
   cv.height = p.H;
@@ -552,6 +560,7 @@ function pintarFondo(p: Plano): HTMLCanvasElement {
     if (s.tipo === 'cocina') fondoCocina(ctx, s, p, A);
     if (s.tipo === 'comedor') fondoComedor(ctx, s, p, A);
     if (s.tipo === 'sala') fondoSala(ctx, s, p, A);
+    if (s.tipo === 'sala' && navidad) arbolito(ctx, p);
   }
   // los muros, con grosor: el canto arriba de cada sala, entre salas y hacia el pasillo (con el hueco de la puerta)
   const canto = (x: number, y: number, w: number, h: number) => {
@@ -664,6 +673,94 @@ function fondoDespacho(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, A: Retu
   pon(ctx, A.planta, s.x + 6, s.y + s.h - 74);
   sombraDe(ctx, A.lampara, s.x + s.w - 40, s.y + s.h - 96);
   pon(ctx, A.lampara, s.x + s.w - 40, s.y + s.h - 96);
+  // v4: el puesto de "quien vigila todo", sobre el librero: un monitor pegado a la pared y una laptop. Nada más.
+  const v = puestoVigilancia(s);
+  r(ctx, K, v.mx - 2, v.my - 2, 32, 24);
+  r(ctx, '#2c3040', v.mx, v.my, 28, 20);
+  r(ctx, '#555c75', v.mx, v.my, 28, 2);
+  r(ctx, K, v.lx - 2, v.ly - 2, 22, 15);
+  r(ctx, '#c8cfe0', v.lx, v.ly, 18, 10); // la tapa abierta
+  r(ctx, '#8a93ab', v.lx - 1, v.ly + 10, 20, 3); // el teclado, sobre el librero
+}
+
+/** Dónde va el puesto de vigilancia: el monitor en la pared, arriba del librero, y la laptop sobre el librero. */
+const puestoVigilancia = (s: Sala) => ({ mx: s.x + s.w - 70, my: s.y + 12, lx: s.x + s.w - 34, ly: s.y + 27 });
+
+/** Lo que muestran el monitor (cuatro cámaras) y la laptop del puesto de vigilancia. */
+function vigilancia(ctx: CanvasRenderingContext2D, s: Sala, t: number) {
+  const v = puestoVigilancia(s);
+  for (let i = 0; i < 4; i++) {
+    const qx = v.mx + 2 + (i % 2) * 12;
+    const qy = v.my + 3 + Math.floor(i / 2) * 8;
+    r(ctx, i % 3 ? '#16302a' : '#1a2a3e', qx, qy, 11, 7);
+    // alguien que pasa por la cámara
+    const k = ((t / 1000 + i * 1.7) % 4) / 4;
+    r(ctx, '#7ee0a1', qx + 1 + Math.round(k * 8), qy + 3, 2, 2);
+  }
+  if (Math.floor(t / 700) % 2) r(ctx, '#ff4d4d', v.mx + 2, v.my + 3, 2, 2); // REC
+  r(ctx, '#0d1a12', v.lx + 2, v.ly + 2, 14, 7);
+  const k = Math.floor(t / 400);
+  for (let i = 0; i < 3; i++) r(ctx, '#4fd18b', v.lx + 3, v.ly + 3 + i * 2, 3 + ((k + i * 2) % 4) * 3, 1);
+}
+
+/** Una cámara de seguridad chiquita, arriba a la derecha de la sala; mira a un lado y al otro, con su luz roja. */
+function camara(ctx: CanvasRenderingContext2D, s: Sala, t: number) {
+  const x = s.x + s.w - 22;
+  const y = s.y + 42;
+  r(ctx, K, x + 12, y - 2, 6, 7); // el soporte, a la pared de la derecha
+  r(ctx, '#5a6070', x + 13, y - 1, 4, 5);
+  r(ctx, K, x - 1, y - 1, 14, 9);
+  r(ctx, '#d9deea', x, y, 12, 7);
+  r(ctx, '#aab2c8', x, y + 5, 12, 2);
+  const mira = Math.floor((t + s.x * 7) / 2600) % 2; // gira despacio
+  r(ctx, K, x - 3, y + (mira ? 1 : 2), 3, 5);
+  r(ctx, '#3a4a7a', x - 2, y + (mira ? 2 : 3), 1, 3);
+  if (Math.floor((t + s.x * 3) / 900) % 2) r(ctx, '#ff4d4d', x + 8, y + 1, 2, 2);
+}
+
+/** Lucecitas de colores colgadas del muro de arriba de cada sala (Navidad). */
+const COLORES_LUZ = ['#ff5a5a', '#ffd166', '#4fd18b', '#6fa8ff', '#ff7eb6'];
+function lucecitas(ctx: CanvasRenderingContext2D, s: Sala, t: number) {
+  const y0 = s.arriba ? s.y + 7 : s.y + 3;
+  const paso = 18;
+  const fase = Math.floor(t / 650);
+  ctx.strokeStyle = '#1e3a24';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = s.x + 6; x < s.x + s.w - 6; x += paso) {
+    ctx.moveTo(x, y0);
+    ctx.quadraticCurveTo(x + paso / 2, y0 + 5, x + paso, y0);
+  }
+  ctx.stroke();
+  for (let i = 0, x = s.x + 6 + paso / 2; x < s.x + s.w - 10; i++, x += paso) {
+    const c = COLORES_LUZ[i % COLORES_LUZ.length];
+    r(ctx, '#2a3a2e', x - 1, y0 + 2, 2, 2);
+    r(ctx, (fase + i) % 3 ? c : '#3a3440', x - 2, y0 + 4, 4, 4);
+  }
+}
+
+/** Dónde va el arbolito: en la sala de estar, a la izquierda, debajo de la estación de carga. */
+const lugarArbol = (s: Sala) => ({ x: s.x + 24, y: s.y + 138 });
+
+function arbolito(ctx: CanvasRenderingContext2D, p: Plano) {
+  const s = p.salas.find((x) => x.tipo === 'sala');
+  if (!s) return;
+  const A = arte();
+  const { x, y } = lugarArbol(s);
+  sombraDe(ctx, A.arbol, x, y);
+  pon(ctx, A.arbol, x, y);
+}
+
+/** Las bolitas del arbolito, que titilan, y la estrella. */
+function arbolitoLuces(ctx: CanvasRenderingContext2D, p: Plano, t: number) {
+  const s = p.salas.find((x) => x.tipo === 'sala');
+  if (!s) return;
+  const { x, y } = lugarArbol(s);
+  const fase = Math.floor(t / 500);
+  // en píxeles de arte (×3), dentro de las ramas
+  const bolas: [number, number][] = [[8, 5], [6, 8], [11, 9], [4, 10], [9, 12], [3, 14], [13, 14], [7, 15]];
+  bolas.forEach(([bx, by], i) => r(ctx, (fase + i) % 4 ? COLORES_LUZ[i % COLORES_LUZ.length] : '#fff6c8', x + bx * 3, y + by * 3, 3, 3));
+  if (fase % 2) r(ctx, 'rgba(255,230,120,.35)', x + 18, y, 18, 12);
 }
 
 function fondoCocina(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, A: ReturnType<typeof arte>) {
@@ -784,7 +881,10 @@ function dibujarSala(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, foto: Est
   texto(ctx, cabe(ctx, s.nombre, s.w - 36, 13), s.x + 24, s.y + 23, '#f1ece2', 13);
   if (s.sub) texto(ctx, cabe(ctx, s.sub, s.w - 36, 10), s.x + 24, s.y + 39, '#9aa3b5', 10);
   if (s.tipo === 'libre') planta(ctx, s.x + 10, s.y + s.h - 56, t + s.x);
-  if (s.tipo === 'ceo') ventana(ctx, s.x + 20, s.y + 56, 72, 50, t);
+  if (s.tipo === 'ceo') {
+    ventana(ctx, s.x + 20, s.y + 56, 72, 50, t);
+    vigilancia(ctx, s, t);
+  }
   if (s.tipo === 'cocina') dibujarCocina(ctx, s, p, t);
   if (s.tipo === 'comedor') dibujarComedor(ctx, s, p, foto, t);
   if (s.tipo === 'sala') dibujarSalaEstar(ctx, s, p, foto, t);
@@ -953,7 +1053,7 @@ function dibujarCargadores(ctx: CanvasRenderingContext2D, x: number, y: number, 
     const color = queda <= 10 ? '#e05555' : queda <= 30 ? '#f2c14e' : '#4fd18b';
     if (queda > 10 || Math.floor(t / 500) % 2) r(ctx, color, bx + 2, y + 44 - h, 12, h);
     if (!cupo && !sinCupo) r(ctx, 'rgba(255,255,255,.25)', bx + 2, y + 20, 12, 24); // Claude no dice el %: llena, sin número
-    texto(ctx, c.nombre.replace(/^Claude ?/, 'C').replace(/^Codex ?/, 'X').slice(0, 2) || '?', bx + 8, y + 57, '#9aa3b5', 8, true, 1);
+    texto(ctx, c.nombre.replace(/^Claude ?/, 'C').replace(/^Codex ?/, 'X').replace(/^Gemini ?/, 'G').slice(0, 2) || '?', bx + 8, y + 57, '#9aa3b5', 8, true, 1);
   });
 }
 
@@ -1223,7 +1323,7 @@ function dibujarCeo(ctx: CanvasRenderingContext2D, p: Plano, m: Mov, t: number, 
 }
 
 function dibujarMascota(ctx: CanvasRenderingContext2D, a: Agente, s: Senales, l: Lugar, m: Mov, t: number, foto: EstadoOficina, indiceAyudante: number, sel: boolean, encima: (() => void)[]) {
-  const { animal, tono, rol } = aspecto(a, foto.cuentas, indiceAyudante);
+  const { animal, tono, rol, accesorios } = aspecto(a, foto.cuentas, indiceAyudante);
   const camina = m.ruta.length > 0 && m.espera <= 0;
   const llego = !m.ruta.length && m.espera <= 0;
   const duerme = a.estado === 'sin_cupo' && llego && l.pose === 'mesa';
@@ -1252,8 +1352,8 @@ function dibujarMascota(ctx: CanvasRenderingContext2D, a: Agente, s: Senales, l:
     ctx.lineWidth = 3;
     ctx.strokeRect(x - 4, y - 4, PET + 8, PET + 8);
   }
-  if (duerme) ctx.drawImage(sprite(animal, tono, rol, true, 0), 0, 0, 16, 12, x, y, PET, 36);
-  else ctx.drawImage(sprite(animal, tono, rol, false, camina ? 1 + (Math.floor(t / 160) % 2) : 0), x, y, PET, PET);
+  if (duerme) ctx.drawImage(sprite(animal, tono, rol, true, 0, accesorios), 0, 0, 16, 12, x, y, PET, 36);
+  else ctx.drawImage(sprite(animal, tono, rol, false, camina ? 1 + (Math.floor(t / 160) % 2) : 0, accesorios), x, y, PET, PET);
   if ((m.espera > 0 && m.parada === 'cafe') || (m.taza > 0 && !llego)) taza(ctx, x + PET - 10, y + 28, t);
   if (m.espera > 0 && m.parada === 'encargo') {
     r(ctx, '#f1ece2', x + PET - 12, y + 22, 12, 15); // el encargo, en papel

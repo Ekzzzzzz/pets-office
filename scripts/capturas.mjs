@@ -23,29 +23,50 @@ const arg = (k, def) => {
 };
 const SALIDA = path.resolve(arg('--salida', path.join(RAIZ, 'docs', 'capturas')));
 const SEGUNDOS = Number(arg('--segundos', 10));
-// El perfil de Chrome (lo pesado) va a --tmp. El HOME falso (unos KB) va siempre a la carpeta temporal del
-// sistema: su ruta sale en la ficha de las capturas y así no lleva el nombre de nadie.
-const BASE = fs.mkdtempSync(path.join(path.resolve(arg('--tmp', os.tmpdir())), 'pets-office-capturas-'));
-const HOME_DEMO = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-office-demo-'));
+// El GIF del README (necesita ffmpeg): cuántos segundos, a cuántos cuadros por segundo y de qué ancho.
+const GIF_SEGUNDOS = Number(arg('--gif-segundos', 6));
+const GIF_FPS = Number(arg('--gif-fps', 10));
+const GIF_ANCHO = Number(arg('--gif-ancho', 1180));
 const CHROME = process.env.CHROME ?? 'google-chrome';
+const PLAZO_CDP_MS = 30_000;
+const PLAZO_FFMPEG_MS = 120_000;
 
+// Cada recurso se anota apenas se crea: si algo falla a la mitad, limpiar() borra lo que ya existía.
+const temporales = [];
+const crearTemporal = (base, prefijo) => {
+  const d = fs.mkdtempSync(path.join(base, prefijo));
+  temporales.push(d);
+  return d;
+};
 const procesos = [];
 let limpio = false;
 function limpiar() {
   if (limpio) return;
   limpio = true;
-  for (const p of procesos) if (p.exitCode === null) p.kill('SIGKILL');
-  fs.rmSync(BASE, { recursive: true, force: true });
-  fs.rmSync(HOME_DEMO, { recursive: true, force: true });
+  // Chrome y ffmpeg se lanzan en su propio grupo: se mata el grupo entero, no solo al proceso principal.
+  for (const p of procesos) {
+    if (p.exitCode !== null) continue;
+    try {
+      process.kill(-p.pid, 'SIGKILL');
+    } catch {
+      p.kill('SIGKILL');
+    }
+  }
+  for (const d of temporales) fs.rmSync(d, { recursive: true, force: true });
 }
 process.on('exit', limpiar);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130));
+
+// El perfil de Chrome (lo pesado) va a --tmp. El HOME falso (unos KB) va siempre a la carpeta temporal del
+// sistema: su ruta sale en la ficha de las capturas y así no lleva el nombre de nadie.
+const BASE = crearTemporal(path.resolve(arg('--tmp', os.tmpdir())), 'pets-office-capturas-');
+const HOME_DEMO = crearTemporal(os.tmpdir(), 'pets-office-demo-');
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 function arrancarOficina(home) {
   return new Promise((ok, mal) => {
-    const p = spawn(process.execPath, [path.join(RAIZ, 'dist', 'cli.js'), '--puerto', '0'], { env: { ...process.env, HOME: home, XDG_CONFIG_HOME: '', CLAUDE_CONFIG_DIR: '' } });
+    const p = spawn(process.execPath, [path.join(RAIZ, 'dist', 'cli.js'), '--puerto', '0'], { env: { ...process.env, HOME: home, XDG_CONFIG_HOME: '', CLAUDE_CONFIG_DIR: '' }, detached: true });
     procesos.push(p);
     let s = '';
     p.stdout.on('data', (d) => {
@@ -59,7 +80,7 @@ function arrancarOficina(home) {
 
 async function arrancarChrome() {
   const perfil = path.join(BASE, 'perfil');
-  const p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', `--lang=${process.env.CAPTURAS_LANG ?? 'en-US'}`, `--accept-lang=${process.env.CAPTURAS_LANG ?? 'en-US'}`, '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  const p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', `--lang=${process.env.CAPTURAS_LANG ?? 'en-US'}`, `--accept-lang=${process.env.CAPTURAS_LANG ?? 'en-US'}`, '--mute-audio', 'about:blank'], { stdio: 'ignore', detached: true });
   procesos.push(p);
   const archivo = path.join(perfil, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !fs.existsSync(archivo); i++) await espera(100);
@@ -82,15 +103,32 @@ function conectar(url) {
         m.error ? rej(new Error(`${m.error.message}`)) : res(m.result);
       } else if (m.method) for (const f of oyentes) f(m);
     };
+    // si la conexión se cae, nada queda esperando: todo lo pendiente se rechaza
+    const soltar = (motivo) => {
+      for (const { rej } of pendientes.values()) rej(new Error(motivo));
+      pendientes.clear();
+      for (const f of oyentes) f({ cerrado: motivo });
+      oyentes.length = 0;
+    };
     ws.onerror = mal;
+    ws.onclose = () => soltar('se perdió la conexión con Chrome');
     ws.onopen = () =>
       ok({
         enviar: (method, params = {}) =>
           new Promise((res, rej) => {
-            pendientes.set(++id, { res, rej });
-            ws.send(JSON.stringify({ id, method, params }));
+            const n = ++id;
+            const reloj = setTimeout(() => (pendientes.delete(n), rej(new Error(`Chrome no respondió a ${method} en ${PLAZO_CDP_MS / 1000} s`))), PLAZO_CDP_MS);
+            pendientes.set(n, { res: (v) => (clearTimeout(reloj), res(v)), rej: (e) => (clearTimeout(reloj), rej(e)) });
+            ws.send(JSON.stringify({ id: n, method, params }));
           }),
-        cuando: (method) => new Promise((res) => oyentes.push((m) => m.method === method && res(m.params))),
+        cuando: (method) =>
+          new Promise((res, rej) => {
+            const reloj = setTimeout(() => rej(new Error(`Chrome no avisó ${method} en ${PLAZO_CDP_MS / 1000} s`)), PLAZO_CDP_MS);
+            oyentes.push((m) => {
+              if (m.cerrado) return (clearTimeout(reloj), rej(new Error(m.cerrado)));
+              if (m.method === method) (clearTimeout(reloj), res(m.params));
+            });
+          }),
         cerrar: () => ws.close(),
       });
   });
@@ -193,6 +231,83 @@ async function main() {
     await abrir(1280, 900, false, hora);
     await guardar(`luz-${nombre}-1280.png`, { clip: { x: 0, y: 0, width: 1280, height: await altoPagina(), scale: 1 } });
   }
+
+  // --- v4: "Hazla tuya" (el panel, con y sin el paquete navideño), el sonido y el GIF del README ---
+  console.log('Hazla tuya, sonido y GIF:');
+  const clic = (sel) => evaluar(`document.querySelector(${JSON.stringify(sel)}).click()`);
+  const rectDe = (sel) => evaluar(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height }; })()`);
+  const guardarElemento = async (nombre, sel, escala = 1) => {
+    const r = await rectDe(sel);
+    await guardar(nombre, { clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: escala } });
+  };
+  const sinDesborde = async (donde) => {
+    const w = await evaluar('document.documentElement.scrollWidth');
+    const panel = await rectDe('.personal');
+    if (w > 390 || panel.x < 0 || panel.x + panel.w > 390.5) throw new Error(`a 390 px ${donde} se sale de lado (página ${w} px, panel ${Math.round(panel.x)}–${Math.round(panel.x + panel.w)})`);
+  };
+  const apagado = await evaluar('(() => { try { return localStorage.getItem("pets-office:sonido") } catch { return "?" } })()');
+  const textoBoton = await evaluar('document.querySelector(".boton.sonido")?.getAttribute("aria-pressed")');
+  if (textoBoton !== 'false' || apagado === '1') throw new Error(`el sonido no está apagado al abrir (aria-pressed=${textoBoton}, guardado=${apagado})`);
+
+  // el panel en escritorio: sin y con el paquete navideño
+  await evaluar('localStorage.clear()');
+  await abrir(1280, 900, false, '20:00');
+  await clic('.personalizar');
+  await espera(500);
+  await guardarElemento('personalizar.png', '.personal');
+  await clic('.paquete');
+  await espera(500);
+  await guardarElemento('personalizar-navidad.png', '.personal');
+  await clic('.personal .listo');
+
+  // el panel en el celular, en los 6 idiomas (nada se sale de lado) y el botón del sonido a la vista
+  for (const idioma of ['en', 'es', 'pt-BR', 'zh-CN', 'it', 'ja']) {
+    await evaluar(`localStorage.setItem('pets-office:lang', ${JSON.stringify(idioma)})`);
+    await abrir(390, 844, true, '20:00');
+    if ((await evaluar('document.documentElement.scrollWidth')) > 390) throw new Error(`a 390 px la página se sale de lado en ${idioma}`);
+    if (!(await evaluar('!!document.querySelector(".boton.sonido")'))) throw new Error(`no hay botón de sonido en ${idioma}`);
+    await clic('.personalizar');
+    await espera(500);
+    await sinDesborde(`el panel en ${idioma}`);
+    if (idioma === 'en' || idioma === 'ja') await guardar(`celular-personalizar-${idioma}.png`, { clip: { x: 0, y: 0, width: 390, height: 844, scale: 1 } });
+    await clic('.personal .listo');
+  }
+  await evaluar("localStorage.setItem('pets-office:lang', 'en')");
+
+  // la oficina navideña (el paquete quedó puesto arriba y se recuerda al recargar) y el GIF: unos segundos en movimiento,
+  // cuadro a cuadro por el protocolo de depuración
+  await abrir(1600, 1000, false, '20:00');
+  await guardar('escritorio-navidad.png', { clip: { x: 0, y: 0, width: 1600, height: await altoPagina(), scale: 1 } });
+  const lienzo = await rectDe('canvas.oficina');
+  const cuadros = path.join(BASE, 'cuadros');
+  fs.mkdirSync(cuadros, { recursive: true });
+  const t0 = Date.now();
+  const tiempos = [];
+  for (let i = 0; Date.now() - t0 < GIF_SEGUNDOS * 1000; i++) {
+    const { data } = await enviar('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: lienzo.x, y: lienzo.y, width: lienzo.w, height: lienzo.h, scale: 1 } });
+    fs.writeFileSync(path.join(cuadros, `c${String(i).padStart(4, '0')}.png`), Buffer.from(data, 'base64'));
+    tiempos.push(Date.now());
+  }
+  // cada cuadro dura lo que pasó hasta el siguiente: el movimiento sale a la velocidad real
+  const lista = tiempos.map((t, i) => `file 'c${String(i).padStart(4, '0')}.png'\nduration ${(((tiempos[i + 1] ?? t + 100) - t) / 1000).toFixed(3)}`).join('\n');
+  fs.writeFileSync(path.join(cuadros, 'lista.txt'), `${lista}\n`);
+  const filtro = `fps=${GIF_FPS},scale=${GIF_ANCHO}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`;
+  // ffmpeg arma el GIF en un archivo provisional (dentro de la carpeta temporal): solo se publica en docs/ si salió bien y pesa menos del tope.
+  // Va con spawn y plazo (no spawnSync), para que una señal pueda cortar el proceso mientras se espera.
+  const provisional = path.join(BASE, 'oficina-navidad.gif');
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(cuadros, 'lista.txt'), '-vf', filtro, '-loop', '0', provisional], { stdio: 'inherit', detached: true });
+  procesos.push(ff);
+  const codigo = await new Promise((ok) => {
+    const reloj = setTimeout(() => (process.kill(-ff.pid, 'SIGKILL'), ok('plazo')), PLAZO_FFMPEG_MS);
+    ff.on('error', () => (clearTimeout(reloj), ok('error')));
+    ff.on('exit', (c) => (clearTimeout(reloj), ok(c)));
+  });
+  if (codigo !== 0) throw new Error(`ffmpeg no pudo armar el GIF (${codigo})`);
+  const pesoGif = fs.statSync(provisional).size;
+  console.log(`  docs/capturas/oficina-navidad.gif: ${tiempos.length} cuadros, ${(pesoGif / 1e6).toFixed(2)} MB`);
+  if (pesoGif > 5_000_000) throw new Error(`el GIF pesa ${(pesoGif / 1e6).toFixed(2)} MB (el tope es 5 MB)`);
+  fs.copyFileSync(provisional, path.join(SALIDA, 'oficina-navidad.gif'));
+  await evaluar('localStorage.clear()');
 
   const p95 = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length * 0.95)] ?? 0;
   const r = (m) => ({ cuadros: m.cuadros, promedio_ms: +(m.ms / Math.max(1, m.cuadros)).toFixed(2), p95_ms: +p95(m.muestras).toFixed(2), max_ms: +m.max.toFixed(2) });

@@ -136,8 +136,8 @@ function departamentos(foto: EstadoOficina, mem: Memoria): { nombre: string; age
 }
 
 function ordenar(a: Agente[]): Agente[] {
-  // Primero los jefes de Claude, después sus ayudantes, al final los Codex.
-  const peso = (x: Agente) => (x.tipo === 'codex' ? 2 : x.padre ? 1 : 0);
+  // Primero los jefes de Claude, después sus ayudantes, al final los Codex y los Gemini.
+  const peso = (x: Agente) => (x.tipo !== 'claude' ? 2 : x.padre ? 1 : 0);
   return [...a].sort((x, y) => peso(x) - peso(y) || x.id.localeCompare(y.id));
 }
 
@@ -360,10 +360,15 @@ export function camino(pl: Plano, desde: Punto, hasta: Lugar): Punto[] {
   return pts;
 }
 
-/** Qué mascota y accesorio lleva cada agente. */
+/** La marca de cada cuenta: el primer Claude lleva audífonos de gerente; los otros, lentes; Codex, lentes de sol; Gemini, un destello. */
+export function rolDe(c: Pick<CuentaVista, 'id' | 'tipo'>, cuentas: CuentaVista[]): string {
+  if (c.tipo !== 'claude') return c.tipo;
+  return cuentas.find((x) => x.tipo === 'claude')?.id === c.id ? 'gerente' : 'jefe';
+}
+
+/** Qué mascota, marca y accesorios lleva cada agente (los accesorios los elige la persona en la página). */
 export function aspecto(a: Agente, cuentas: CuentaVista[], indiceAyudante: number) {
   const c = cuentas.find((x) => x.id === a.cuentaId);
-  const claudes = cuentas.filter((x) => x.tipo === 'claude');
-  const rol = a.tipo === 'codex' ? 'codex' : claudes[0]?.id === a.cuentaId ? 'gerente' : 'jefe';
-  return { animal: c?.mascota ?? 'gato', tono: a.padre ? 1 + (indiceAyudante % 3) : 0, rol };
+  const rol = rolDe({ id: a.cuentaId, tipo: a.tipo }, cuentas);
+  return { animal: c?.mascota ?? 'gato', tono: a.padre ? 1 + (indiceAyudante % 3) : 0, rol, accesorios: c?.accesorios ?? [] };
 }

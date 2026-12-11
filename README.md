@@ -3,9 +3,11 @@
 **English** · [Español](README.es.md) · [Português](README.pt-BR.md) · [中文](README.zh-CN.md) · [Italiano](README.it.md) · [日本語](README.ja.md)
 
 A pixel-art office where your AI coding agents work as little pets.
-Pets Office watches your **Claude Code** sessions (one or more accounts) and your **Codex CLI** sessions, and shows you who is working, who is thinking, who is waiting for you, who is done and who ran out of quota.
+Pets Office watches your **Claude Code** sessions (one or more accounts) and your **Codex CLI** and **Gemini CLI** sessions, and shows you who is working, who is thinking, who is waiting for you, who is done and who ran out of quota.
 
 ![The office with 30 agents in 6 projects (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+![The holiday office in motion (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **Read-only, always.** It installs no hooks, changes none of your settings and never starts or stops an agent. It only reads the session files your agents already write.
 
@@ -16,11 +18,13 @@ Pets Office watches your **Claude Code** sessions (one or more accounts) and you
 - **Day and night by your local time.** The sun sets around 18:00 and the lamps and screens light up; the day comes back around 06:00.
 - **Six languages:** English, Español, Português, 中文, Italiano and 日本語. Pick one in the page (it is remembered) or use `--lang`.
 - **From your phone,** over Tailscale, with a key that changes every time it starts ([tutorial](#use-it-from-your-phone)).
+- **Make it yours.** Pick each program's pet among 4 and dress it with 6 accessories. The holiday pack adds Santa hats, scarves, lights and a little tree. It is saved in your browser; if you pick nothing, the office looks as before.
+- **Sound, off by default.** Soft chimes when a task starts, ends or fails. The button turns it on and the page remembers it; even then, nothing plays until you first touch the page in that visit.
 - **Fast and light:** no runtime dependencies; each frame takes under 1 ms on a laptop with 30 agents.
 
 ## Requirements
 - **Node.js 20** or newer (to build it from the source code: 20.19+ or 22.12+).
-- Claude Code and/or Codex CLI used on the same computer (Pets Office reads `~/.claude` and `~/.codex`).
+- Claude Code, Codex CLI and/or Gemini CLI used on the same computer (Pets Office reads `~/.claude`, `~/.codex` and `~/.gemini`).
 - Optional, for your phone: [Tailscale](https://tailscale.com) on the computer and on the phone.
 
 ## Getting started
@@ -93,17 +97,18 @@ Open the `https://your-computer.your-tailnet.ts.net/#llave=…` link the termina
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" alt="The office at 390 px" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" alt="The office at night, on a phone" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" alt="A pet's card after tapping it" width="260">
 
 ## Accounts
-It finds `~/.claude`, `~/.codex` and `$CLAUDE_CONFIG_DIR` on its own. To add another account, use `--account` or `~/.config/pets-office/config.json`:
+It finds `~/.claude`, `~/.codex`, `~/.gemini` and `$CLAUDE_CONFIG_DIR` on its own. To add another account, use `--account` or `~/.config/pets-office/config.json`:
 ```json
 { "lang": "en", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-Pets (`mascota`): `gato` (kitty), `perro` (puppy), `pinguino` (penguin), `hamster`, `conejo` (bunny), `zorro` (fox).
+Pets (`mascota`): `gato` (kitty), `perro` (puppy), `pinguino` (penguin), `hamster`, `conejo` (bunny), `zorro` (fox), `oso` (bear), `panda`, `mapache` (raccoon), `buho` (owl), `pollito` (chick), `rana` (frog). In the page, **Make it yours** lets you pick among 4 for each program.
 
 ## How it knows what each agent is doing
 | Program | Reads | States |
 |---|---|---|
 | Claude Code | `<folder>/projects/*/*.jsonl` and `…/<session>/subagents/` | working (using a tool), thinking, waiting for you (end of turn), done, out of quota (`rate_limit` error) |
 | Codex CLI | `<folder>/sessions/YYYY/MM/DD/*.jsonl` | working (open command), thinking, done (`task_complete`), out of quota (`rate_limits`) |
+| Gemini CLI | `<folder>/tmp/<project>/chats/session-*.jsonl` (and the older `.json`) | working (a tool call in progress), thinking, waiting for you (end of turn), done, out of quota (a 429 / `RESOURCE_EXHAUSTED` error; Gemini writes no quota %) |
 
 ## What the pets do
 Every behavior comes from real session data, never from chance:
@@ -133,9 +138,9 @@ npm run build    # once after cloning: builds dist/
 npm test         # builds and runs the tests with fake sessions
 npm run dev:web  # the page with live reload (with the server on port 4747)
 node scripts/demo.mjs /tmp/fake-office && HOME=/tmp/fake-office node dist/cli.js   # a full office with fake data
-node scripts/capturas.mjs --tmp <folder>    # screenshots in docs/capturas and frame timing (needs Chrome)
+node scripts/capturas.mjs --tmp <folder>    # screenshots, the holiday GIF and frame timing in docs/capturas (needs Chrome and ffmpeg)
 ```
-Add `?hora=22:00` to the page URL to see the office at another time of day. To add another program (Gemini CLI, OpenCode…), see `src/server/adaptadores/tipo.ts`. Code comments are in Spanish; the rules for contributors (people or agents) are in [AGENTS.md](AGENTS.md).
+Add `?hora=22:00` to the page URL to see the office at another time of day. To add another program (OpenCode…), see `src/server/adaptadores/tipo.ts`. Code comments are in Spanish; the rules for contributors (people or agents) are in [AGENTS.md](AGENTS.md).
 
 ## License
 [MIT](LICENSE)

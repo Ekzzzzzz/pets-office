@@ -5,9 +5,11 @@
 > Traduzione del [README in inglese](README.md), che è quello principale.
 
 Un ufficio in pixel art dove i tuoi agenti di IA lavorano come animaletti.
-Pets Office osserva le tue sessioni di **Claude Code** (uno o più account) e di **Codex CLI** e ti mostra chi lavora, chi pensa, chi ti aspetta, chi ha finito e chi ha esaurito la quota.
+Pets Office osserva le tue sessioni di **Claude Code** (uno o più account) , di **Codex CLI** e di **Gemini CLI** e ti mostra chi lavora, chi pensa, chi ti aspetta, chi ha finito e chi ha esaurito la quota.
 
 ![L’ufficio con 30 agenti in 6 progetti (dati finti)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+![L’ufficio natalizio in movimento (dati finti)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **Guarda soltanto, non tocca mai.** Non installa hook, non cambia le tue impostazioni e non avvia né ferma agenti. Legge solo i file di sessione che i tuoi agenti scrivono già.
 
@@ -18,11 +20,13 @@ Pets Office osserva le tue sessioni di **Claude Code** (uno o più account) e di
 - **Giorno e notte secondo l’ora locale.** Il sole tramonta verso le 18:00 e si accendono lampade e schermi; il giorno torna verso le 06:00.
 - **Sei lingue:** English, Español, Português, 中文, Italiano e 日本語. Scegline una nella pagina (viene ricordata) o usa `--lang`.
 - **Dal telefono,** tramite Tailscale, con una chiave che cambia a ogni avvio.
+- **Falla tua.** Scegli l’animaletto di ogni programma tra 4 e vestilo con 6 accessori. Il pacchetto natalizio porta cappelli da Babbo Natale, sciarpe, lucine e un alberello. Resta salvato nel browser; se non scegli nulla, l’ufficio è come prima.
+- **Suono, spento all’apertura.** Campanelle soffici quando un compito inizia, finisce o fallisce. Il pulsante lo accende e la pagina se lo ricorda; anche così, non suona nulla finché non tocchi la pagina in quella visita.
 - **Veloce e leggero:** nessuna dipendenza a runtime; ogni fotogramma richiede meno di 1 ms su un portatile con 30 agenti.
 
 ## Requisiti
 - **Node.js 20** o più recente (per compilarlo dal codice sorgente: 20.19+ o 22.12+).
-- Claude Code o Codex CLI sullo stesso computer (Pets Office legge `~/.claude` e `~/.codex`).
+- Claude Code, Codex CLI o Gemini CLI sullo stesso computer (Pets Office legge `~/.claude`, `~/.codex` e `~/.gemini`).
 - Facoltativo, per il telefono: [Tailscale](https://tailscale.com) sul computer e sul telefono.
 
 ## Per iniziare
@@ -96,11 +100,11 @@ Alcuni browser del telefono avvisano per `http://`. Tailscale può servire l’u
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
 ## Account
-Trova da solo `~/.claude`, `~/.codex` e `$CLAUDE_CONFIG_DIR`. Per aggiungere un altro account usa `--account` o `~/.config/pets-office/config.json`:
+Trova da solo `~/.claude`, `~/.codex`, `~/.gemini` e `$CLAUDE_CONFIG_DIR`. Per aggiungere un altro account usa `--account` o `~/.config/pets-office/config.json`:
 ```json
 { "lang": "it", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-Animaletti (`mascota`): `gato` (gatto), `perro` (cane), `pinguino`, `hamster` (criceto), `conejo` (coniglio), `zorro` (volpe).
+Animaletti (`mascota`): `gato` (gatto), `perro` (cane), `pinguino`, `hamster` (criceto), `conejo` (coniglio), `zorro` (volpe), `oso` (orso), `panda`, `mapache` (procione), `buho` (gufo), `pollito` (pulcino), `rana` (rana). Nella pagina, **Falla tua** permette di sceglierne uno tra 4 per ogni programma.
 
 ## Cosa fanno gli animaletti
 Ogni comportamento nasce da un dato reale della sessione, mai dal caso:

@@ -1,4 +1,4 @@
-// Un adaptador por programa (CLI). Para sumar uno nuevo (Gemini CLI, OpenCode…):
+// Un adaptador por programa (CLI). Para sumar uno nuevo (OpenCode…):
 // crea adaptadores/<cli>.ts que cumpla esta interfaz y regístralo en adaptadores/index.ts.
 // El modelo (DeepSeek, Gemini…) no es un adaptador: es una etiqueta del agente.
 import type { Agente, TipoCli } from '../tipos.js';

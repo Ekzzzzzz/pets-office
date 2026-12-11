@@ -5,9 +5,11 @@
 > Traducción del [README en inglés](README.md), que es el principal.
 
 Una oficina en pixel art donde tus agentes de IA trabajan como mascotitas.
-Pets Office mira tus sesiones de **Claude Code** (una o varias cuentas) y de **Codex CLI**, y te muestra quién trabaja, quién piensa, quién te espera, quién terminó y quién se quedó sin cupo.
+Pets Office mira tus sesiones de **Claude Code** (una o varias cuentas) de **Codex CLI** y de **Gemini CLI**, y te muestra quién trabaja, quién piensa, quién te espera, quién terminó y quién se quedó sin cupo.
 
 ![La oficina con 30 agentes en 6 proyectos (datos falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+![La oficina navideña en movimiento (datos falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **Solo mira, nunca toca.** No instala hooks, no cambia tu configuración y no lanza ni detiene agentes. Solo lee los archivos de sesión que tus agentes ya escriben.
 
@@ -18,11 +20,13 @@ Pets Office mira tus sesiones de **Claude Code** (una o varias cuentas) y de **C
 - **Día y noche por tu hora local.** Atardece hacia las 18:00 y se encienden las lámparas y las pantallas; el día vuelve hacia las 06:00.
 - **Seis idiomas:** English, Español, Português, 中文, Italiano y 日本語. Elige uno en la página (se recuerda) o usa `--lang`.
 - **Desde el celular,** por Tailscale, con una llave que cambia en cada arranque ([tutorial](#verla-desde-el-celular)).
+- **Hazla tuya.** Elige la mascota de cada programa entre 4 y vístela con 6 accesorios. El paquete navideño trae gorros de Papá Noel, bufandas, lucecitas y un arbolito. Se guarda en tu navegador; si no eliges nada, la oficina se ve como antes.
+- **Sonido, apagado al abrir.** Campanitas suaves cuando empieza una tarea, termina o falla. El botón lo prende y la página lo recuerda; aun así, nada suena hasta que tocas la página en esa visita.
 - **Rápida y liviana:** sin dependencias en ejecución; cada cuadro tarda menos de 1 ms en una laptop con 30 agentes.
 
 ## Requisitos
 - **Node.js 20** o más nuevo (para armarla desde el código: 20.19+ o 22.12+).
-- Claude Code o Codex CLI en el mismo equipo (Pets Office lee `~/.claude` y `~/.codex`).
+- Claude Code, Codex CLI o Gemini CLI en el mismo equipo (Pets Office lee `~/.claude`, `~/.codex` y `~/.gemini`).
 - Opcional, para el celular: [Tailscale](https://tailscale.com) en el equipo y en el celular.
 
 ## Empezar
@@ -98,11 +102,11 @@ Algunos navegadores del celular avisan por el `http://`. Tailscale puede servir 
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
 ## Cuentas
-Encuentra solas `~/.claude`, `~/.codex` y `$CLAUDE_CONFIG_DIR`. Para sumar otra cuenta, usa `--account` o `~/.config/pets-office/config.json`:
+Encuentra solas `~/.claude`, `~/.codex`, `~/.gemini` y `$CLAUDE_CONFIG_DIR`. Para sumar otra cuenta, usa `--account` o `~/.config/pets-office/config.json`:
 ```json
 { "lang": "es", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-Mascotas: `gato`, `perro`, `pinguino`, `hamster`, `conejo`, `zorro`.
+Mascotas: `gato`, `perro`, `pinguino`, `hamster`, `conejo`, `zorro`, `oso`, `panda`, `mapache`, `buho`, `pollito`, `rana`. En la página, **Hazla tuya** deja elegir entre 4 para cada programa.
 
 ## Qué significa lo que hacen
 Cada comportamiento sale de un dato real de la sesión, nunca del azar:
@@ -134,7 +138,7 @@ npm run dev:web
 node scripts/demo.mjs /tmp/fake-office && HOME=/tmp/fake-office node dist/cli.js
 node scripts/capturas.mjs --tmp <folder>
 ```
-Agrega `?hora=22:00` a la dirección de la página para verla a otra hora. Para sumar otro programa (Gemini CLI, OpenCode…), mira `src/server/adaptadores/tipo.ts`. Las reglas para quien programe (personas o agentes) están en [AGENTS.md](AGENTS.md).
+Agrega `?hora=22:00` a la dirección de la página para verla a otra hora. Para sumar otro programa (OpenCode…), mira `src/server/adaptadores/tipo.ts`. Las reglas para quien programe (personas o agentes) están en [AGENTS.md](AGENTS.md).
 
 ## Licencia
 [MIT](LICENSE)

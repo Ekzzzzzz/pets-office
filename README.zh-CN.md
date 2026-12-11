@@ -5,9 +5,11 @@
 > 本文译自[英文 README](README.md)（以英文版为准）。
 
 一个像素风办公室，你的 AI 编程智能体在里面化身小宠物工作。
-Pets Office 会查看你的 **Claude Code**（一个或多个账号）和 **Codex CLI** 会话，告诉你谁在工作、谁在思考、谁在等你、谁已完成、谁的额度用完了。
+Pets Office 会查看你的 **Claude Code**（一个或多个账号）、**Codex CLI** 和 **Gemini CLI** 会话，告诉你谁在工作、谁在思考、谁在等你、谁已完成、谁的额度用完了。
 
 ![30 个智能体、6 个项目的办公室（假数据）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+![圣诞装扮的办公室在运转（假数据）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **只看，不碰。** 不安装 hook，不改你的设置，也从不启动或停止智能体。它只读取智能体本来就会写的会话文件。
 
@@ -18,11 +20,13 @@ Pets Office 会查看你的 **Claude Code**（一个或多个账号）和 **Code
 - **按本地时间昼夜变化。** 18:00 左右日落，台灯和屏幕亮起；06:00 左右天亮。
 - **六种语言：** English、Español、Português、中文、Italiano、日本語。可在页面中选择（会被记住），或使用 `--lang`。
 - **手机也能看，** 通过 Tailscale，并使用每次启动都会更换的密钥。
+- **装扮办公室：** 为每个程序在 4 只宠物中选一只，再配上 6 种配饰。圣诞套装有圣诞帽、围巾、小彩灯和一棵小树。选择保存在你的浏览器里；什么都不选，办公室和以前一样。
+- **声音，打开时是关闭的：** 任务开始、结束或失败时有轻柔的提示音。点按钮开启，页面会记住；即便如此，本次访问中在你点按页面之前不会发出任何声音。
 - **快速轻量：** 运行时零依赖；30 个智能体时，笔记本上每帧不到 1 毫秒。
 
 ## 环境要求
 - **Node.js 20** 或更新版本（从源码构建需要 20.19+ 或 22.12+）。
-- 同一台电脑上使用 Claude Code 或 Codex CLI（Pets Office 读取 `~/.claude` 和 `~/.codex`）。
+- 同一台电脑上使用 Claude Code、Codex CLI 或 Gemini CLI（Pets Office 读取 `~/.claude`、`~/.codex` 和 `~/.gemini`）。
 - 可选（手机访问）：电脑和手机都装有 [Tailscale](https://tailscale.com)。
 
 ## 快速开始
@@ -96,11 +100,11 @@ tailscale serve --bg 4747
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
 ## 账号
-会自动找到 `~/.claude`、`~/.codex` 和 `$CLAUDE_CONFIG_DIR`。要添加其他账号，使用 `--account` 或 `~/.config/pets-office/config.json`：
+会自动找到 `~/.claude`、`~/.codex`、`~/.gemini` 和 `$CLAUDE_CONFIG_DIR`。要添加其他账号，使用 `--account` 或 `~/.config/pets-office/config.json`：
 ```json
 { "lang": "zh-CN", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-宠物（`mascota`）：`gato`（猫）、`perro`（狗）、`pinguino`（企鹅）、`hamster`（仓鼠）、`conejo`（兔）、`zorro`（狐狸）。
+宠物（`mascota`）：`gato`（猫）、`perro`（狗）、`pinguino`（企鹅）、`hamster`（仓鼠）、`conejo`（兔）、`zorro`（狐狸）、`oso`（熊）、`panda`（熊猫）、`mapache`（浣熊）、`buho`（猫头鹰）、`pollito`（小鸡）、`rana`（青蛙）。在页面里，「装扮办公室」可以为每个程序在 4 只中选择。
 
 ## 宠物的动作代表什么
 每个动作都来自真实的会话数据，绝不随机：

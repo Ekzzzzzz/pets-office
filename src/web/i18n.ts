@@ -151,6 +151,33 @@ const en = {
   pzHecho: 'DONE',
   pzEnCurso: 'DOING',
   pzEspera: 'YOU',
+  // v4: más mascotas, "hazla tuya" y sonido
+  m_oso: 'Bear',
+  m_panda: 'Panda',
+  m_mapache: 'Raccoon',
+  m_buho: 'Owl',
+  m_pollito: 'Chick',
+  m_rana: 'Frog',
+  personalizar: 'Make it yours',
+  p_ayuda: 'Pick the pet for each account and dress it up. It is saved in this browser.',
+  p_mascota: 'Pet',
+  p_accesorios: 'Accessories',
+  a_gorroNavidad: 'Santa hat',
+  a_bufanda: 'Scarf',
+  a_sueter: 'Holiday sweater',
+  a_gorro: 'Beanie',
+  a_audifonos: 'Headphones',
+  a_corbatin: 'Bow tie',
+  p_navidad: 'Holiday pack',
+  p_navidadAyuda: 'Santa hats and scarves for everyone, plus lights and a little tree in the office.',
+  p_quitarNavidad: 'Remove the holiday pack',
+  p_decoracion: 'Lights and tree in the office',
+  p_original: 'Back to the original',
+  p_cerrar: 'Close',
+  p_sinCuentas: 'No accounts yet: the pets show up here when an agent works.',
+  sonido: 'Sound',
+  sonidoPrender: 'Turn sound on',
+  sonidoApagar: 'Turn sound off',
 };
 export type Clave = keyof typeof en;
 
@@ -194,6 +221,14 @@ const es: Record<Clave, string> = {
   vivo: 'EN VIVO', tvTrabajan: '{n} mascotas trabajando ahora', tvEsperan: '{n} te esperan', tvSinCupo: '{n} sin cupo', tvVuelve: 'el cupo vuelve a las {h}',
   tvTerminaron: '{n} terminaron y descansan', tvProyecto: 'El proyecto con más trabajo: {p}', tvTranquilo: 'Un día tranquilo en la oficina',
   pzHecho: 'HECHO', pzEnCurso: 'EN CURSO', pzEspera: 'TÚ',
+  m_oso: 'Osito', m_panda: 'Panda', m_mapache: 'Mapache', m_buho: 'Búho', m_pollito: 'Pollito', m_rana: 'Ranita',
+  personalizar: 'Hazla tuya', p_ayuda: 'Elige la mascota de cada cuenta y vístela. Se guarda en este navegador.',
+  p_mascota: 'Mascota', p_accesorios: 'Accesorios',
+  a_gorroNavidad: 'Gorro de Papá Noel', a_bufanda: 'Bufanda', a_sueter: 'Suéter navideño', a_gorro: 'Gorro de lana', a_audifonos: 'Audífonos', a_corbatin: 'Corbatín',
+  p_navidad: 'Paquete navideño', p_navidadAyuda: 'Gorro de Papá Noel y bufanda para todas, y lucecitas y un arbolito en la oficina.',
+  p_quitarNavidad: 'Quitar el paquete navideño', p_decoracion: 'Lucecitas y arbolito en la oficina', p_original: 'Volver a la original', p_cerrar: 'Cerrar',
+  p_sinCuentas: 'Todavía no hay cuentas: las mascotas aparecen aquí cuando un agente trabaja.',
+  sonido: 'Sonido', sonidoPrender: 'Prender el sonido', sonidoApagar: 'Apagar el sonido',
 };
 
 const ptBR: Record<Clave, string> = {
@@ -234,6 +269,14 @@ const ptBR: Record<Clave, string> = {
   vivo: 'AO VIVO', tvTrabajan: '{n} pets trabalhando agora', tvEsperan: '{n} esperando você', tvSinCupo: '{n} sem cota', tvVuelve: 'a cota volta às {h}',
   tvTerminaron: '{n} terminaram e descansam', tvProyecto: 'Projeto mais ocupado: {p}', tvTranquilo: 'Um dia tranquilo no escritório',
   pzHecho: 'FEITO', pzEnCurso: 'FAZENDO', pzEspera: 'VOCÊ',
+  m_oso: 'Ursinho', m_panda: 'Panda', m_mapache: 'Guaxinim', m_buho: 'Coruja', m_pollito: 'Pintinho', m_rana: 'Sapinho',
+  personalizar: 'Deixe do seu jeito', p_ayuda: 'Escolha o bichinho de cada conta e vista-o. Fica salvo neste navegador.',
+  p_mascota: 'Bichinho', p_accesorios: 'Acessórios',
+  a_gorroNavidad: 'Gorro de Papai Noel', a_bufanda: 'Cachecol', a_sueter: 'Suéter natalino', a_gorro: 'Gorro de lã', a_audifonos: 'Fones de ouvido', a_corbatin: 'Gravata-borboleta',
+  p_navidad: 'Pacote de Natal', p_navidadAyuda: 'Gorro de Papai Noel e cachecol para todos, e luzinhas e uma arvorezinha no escritório.',
+  p_quitarNavidad: 'Tirar o pacote de Natal', p_decoracion: 'Luzinhas e árvore no escritório', p_original: 'Voltar ao original', p_cerrar: 'Fechar',
+  p_sinCuentas: 'Ainda não há contas: os bichinhos aparecem aqui quando um agente trabalha.',
+  sonido: 'Som', sonidoPrender: 'Ligar o som', sonidoApagar: 'Desligar o som',
 };
 
 const zhCN: Record<Clave, string> = {
@@ -268,6 +311,14 @@ const zhCN: Record<Clave, string> = {
   vivo: '直播', tvTrabajan: '{n} 只宠物正在工作', tvEsperan: '{n} 个在等你', tvSinCupo: '{n} 个额度用完', tvVuelve: '额度 {h} 恢复',
   tvTerminaron: '{n} 个已完成，正在休息', tvProyecto: '最忙的项目：{p}', tvTranquilo: '办公室平静的一天',
   pzHecho: '完成', pzEnCurso: '进行中', pzEspera: '等你',
+  m_oso: '小熊', m_panda: '熊猫', m_mapache: '浣熊', m_buho: '猫头鹰', m_pollito: '小鸡', m_rana: '小青蛙',
+  personalizar: '装扮办公室', p_ayuda: '为每个账号选一只宠物并给它打扮。设置保存在这个浏览器里。',
+  p_mascota: '宠物', p_accesorios: '配饰',
+  a_gorroNavidad: '圣诞帽', a_bufanda: '围巾', a_sueter: '圣诞毛衣', a_gorro: '毛线帽', a_audifonos: '耳机', a_corbatin: '领结',
+  p_navidad: '圣诞套装', p_navidadAyuda: '每只宠物都戴上圣诞帽和围巾，办公室里挂上小彩灯、摆一棵小圣诞树。',
+  p_quitarNavidad: '取下圣诞套装', p_decoracion: '办公室里的彩灯和圣诞树', p_original: '恢复原样', p_cerrar: '关闭',
+  p_sinCuentas: '还没有账号：有代理工作时，宠物就会出现在这里。',
+  sonido: '声音', sonidoPrender: '打开声音', sonidoApagar: '关闭声音',
 };
 
 const it: Record<Clave, string> = {
@@ -308,6 +359,14 @@ const it: Record<Clave, string> = {
   vivo: 'IN DIRETTA', tvTrabajan: '{n} pets al lavoro adesso', tvEsperan: '{n} ti aspettano', tvSinCupo: '{n} senza quota', tvVuelve: 'la quota torna alle {h}',
   tvTerminaron: '{n} hanno finito e riposano', tvProyecto: 'Il progetto più attivo: {p}', tvTranquilo: 'Una giornata tranquilla in ufficio',
   pzHecho: 'FATTO', pzEnCurso: 'IN CORSO', pzEspera: 'TU',
+  m_oso: 'Orsetto', m_panda: 'Panda', m_mapache: 'Procione', m_buho: 'Gufo', m_pollito: 'Pulcino', m_rana: 'Ranocchia',
+  personalizar: 'Falla tua', p_ayuda: 'Scegli il cucciolo di ogni account e vestilo. Resta salvato in questo browser.',
+  p_mascota: 'Cucciolo', p_accesorios: 'Accessori',
+  a_gorroNavidad: 'Cappello di Babbo Natale', a_bufanda: 'Sciarpa', a_sueter: 'Maglione natalizio', a_gorro: 'Berretto di lana', a_audifonos: 'Cuffie', a_corbatin: 'Papillon',
+  p_navidad: 'Pacchetto natalizio', p_navidadAyuda: 'Cappello di Babbo Natale e sciarpa per tutti, più lucine e un alberello in ufficio.',
+  p_quitarNavidad: 'Togli il pacchetto natalizio', p_decoracion: 'Lucine e alberello in ufficio', p_original: "Torna all'originale", p_cerrar: 'Chiudi',
+  p_sinCuentas: 'Ancora nessun account: i cuccioli compaiono qui quando un agente lavora.',
+  sonido: 'Suono', sonidoPrender: 'Attiva il suono', sonidoApagar: 'Disattiva il suono',
 };
 
 const ja: Record<Clave, string> = {
@@ -345,6 +404,14 @@ const ja: Record<Clave, string> = {
   vivo: 'ライブ', tvTrabajan: '{n} 匹が作業中', tvEsperan: '{n} 匹があなたを待っています', tvSinCupo: '{n} 匹が上限に到達', tvVuelve: '{h} に上限が回復',
   tvTerminaron: '{n} 匹が完了して休憩中', tvProyecto: 'いちばん忙しいプロジェクト：{p}', tvTranquilo: 'オフィスは穏やかな一日',
   pzHecho: '完了', pzEnCurso: '作業中', pzEspera: 'あなた',
+  m_oso: 'クマ', m_panda: 'パンダ', m_mapache: 'アライグマ', m_buho: 'フクロウ', m_pollito: 'ヒヨコ', m_rana: 'カエル',
+  personalizar: '自分好みに', p_ayuda: 'アカウントごとにペットを選んで、着せ替えできます。このブラウザに保存されます。',
+  p_mascota: 'ペット', p_accesorios: 'アクセサリー',
+  a_gorroNavidad: 'サンタ帽', a_bufanda: 'マフラー', a_sueter: 'クリスマスセーター', a_gorro: 'ニット帽', a_audifonos: 'ヘッドホン', a_corbatin: '蝶ネクタイ',
+  p_navidad: 'クリスマスセット', p_navidadAyuda: 'みんなにサンタ帽とマフラー、オフィスには電飾と小さなツリー。',
+  p_quitarNavidad: 'クリスマスセットを外す', p_decoracion: 'オフィスの電飾とツリー', p_original: '元に戻す', p_cerrar: '閉じる',
+  p_sinCuentas: 'まだアカウントがありません。エージェントが動くとここにペットが出てきます。',
+  sonido: 'サウンド', sonidoPrender: 'サウンドをオンにする', sonidoApagar: 'サウンドをオフにする',
 };
 
 export const DICCIONARIOS: Record<Idioma, Record<Clave, string>> = { en, es, 'pt-BR': ptBR, 'zh-CN': zhCN, it, ja };

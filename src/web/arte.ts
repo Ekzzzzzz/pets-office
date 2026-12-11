@@ -300,6 +300,35 @@ function sillaComedor() {
   return mk(12, 10).r(1, 1, 10, 7, '#7a4a26').r(1, 1, 10, 1, '#a06a41').r(2, 3, 8, 1, '#5e3a1e').r(2, 5, 8, 1, '#5e3a1e').r(2, 8, 2, 1, '#3a2418').r(8, 8, 2, 1, '#3a2418');
 }
 
+/** v4: el arbolito de Navidad (las bolitas que titilan se pintan encima, en cada cuadro). */
+function arbol() {
+  const d = mk(18, 26);
+  const verde = '#2f8a4a';
+  const claro = '#4fae5e';
+  const sombra = '#226a38';
+  // tres pisos de ramas, cada uno más ancho que el de arriba
+  const pisos: [number, number][][] = [
+    [[8, 2], [7, 4], [6, 6], [5, 8]],
+    [[6, 6], [5, 8], [4, 10], [3, 12]],
+    [[5, 8], [4, 10], [3, 12], [2, 14], [1, 16]],
+  ];
+  let y = 3;
+  for (const piso of pisos)
+    for (const [x, w] of piso) {
+      d.r(x, y, w, 1, verde).p(x, y, claro).r(x + Math.ceil(w / 2), y, Math.floor(w / 2), 1, sombra);
+      y++;
+    }
+  return d
+    .r(8, 1, 2, 2, '#f2c14e') // la estrella
+    .p(7, 1, '#ffe08a')
+    .p(10, 2, '#ffe08a')
+    .r(8, 0, 2, 1, '#ffe08a')
+    .r(8, 16, 2, 4, '#6e4426') // el tronco
+    .r(5, 20, 8, 5, '#c0384c') // la maceta
+    .r(4, 20, 10, 1, '#d64545')
+    .r(5, 24, 8, 1, '#8e2a2a');
+}
+
 let hechos: ReturnType<typeof armar> | undefined;
 
 function armar() {
@@ -347,6 +376,7 @@ function armar() {
     lampara: pintar(lampara()),
     puf: pintar(puf()),
     sillaComedor: pintar(sillaComedor()),
+    arbol: pintar(arbol()),
     reloj: pintar(
       mk(12, 12)
         .r(3, 1, 6, 1, '#f4f1ea')

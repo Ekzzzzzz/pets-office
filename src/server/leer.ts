@@ -60,10 +60,10 @@ export function leerJsonl(archivo: string): Lectura | null {
 
 const JSON_MAXIMO = 1024 * 1024;
 
-export function leerJson(archivo: string): Record<string, unknown> | null {
+export function leerJson(archivo: string, max = JSON_MAXIMO): Record<string, unknown> | null {
   try {
     const st = fs.statSync(archivo);
-    if (!st.isFile() || st.size > JSON_MAXIMO) return null;
+    if (!st.isFile() || st.size > max) return null;
     const v = JSON.parse(leerTrozo(archivo, 0, st.size));
     return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
   } catch {
@@ -95,3 +95,16 @@ export const corto = (s: string | undefined, n = 280): string | undefined => {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length > n ? t.slice(0, n - 1) + '…' : t;
 };
+
+const TEXTO_MAXIMO = 4096;
+
+/** Un archivo de texto corto (como .project_root): sus primeros bytes, o null si no es un archivo común. */
+export function leerTexto(archivo: string, max = TEXTO_MAXIMO): string | null {
+  try {
+    const st = fs.statSync(archivo);
+    if (!st.isFile()) return null;
+    return leerTrozo(archivo, 0, Math.min(st.size, max));
+  } catch {
+    return null;
+  }
+}

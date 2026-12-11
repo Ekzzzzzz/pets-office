@@ -210,7 +210,8 @@ test('privacidad 1.0: con "ocultar", ni la foto que dibuja la página ni lo que 
 
 test('privacidad 1.0: la página le pasa al dibujo (con la tele) y a la ficha la foto con alias, no la cruda', () => {
   const app = fs.readFileSync(path.join(RAIZ, 'src', 'web', 'App.tsx'), 'utf8');
-  assert.match(app, /const vista = useMemo\(\(\) => \(foto && ocultar \? anonimizar\(foto, alias\.current\) : foto\)/);
+  // v4: antes de ocultar se aplica lo que eligió la persona (mascota y accesorios), que no trae nombres
+  assert.match(app, /const p = foto && aplicar\(foto, personal\);\s*return p && ocultar \? anonimizar\(p, alias\.current\) : p;/);
   assert.match(app, /<Oficina foto=\{vista\}/);
   assert.match(app, /<Ficha foto=\{vista\}/);
   assert.match(app, /const agente = vista\.agentes\.find/);

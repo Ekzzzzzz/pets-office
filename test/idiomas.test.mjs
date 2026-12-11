@@ -124,6 +124,22 @@ test('privacidad 1.0: cada README dice que tras clonar hay que correr `npm run b
   }
 });
 
+test('v4: cada README muestra el GIF de la oficina navideña (menos de 5 MB) y nombra Gemini CLI, la personalización y el sonido como la página', () => {
+  const archivo = { en: 'README.md', es: 'README.es.md', 'pt-BR': 'README.pt-BR.md', 'zh-CN': 'README.zh-CN.md', it: 'README.it.md', ja: 'README.ja.md' };
+  const gif = path.join(RAIZ, 'docs', 'capturas', 'oficina-navidad.gif');
+  const bytes = fs.readFileSync(gif);
+  assert.match(bytes.subarray(0, 6).toString('latin1'), /^GIF8[79]a$/, 'oficina-navidad.gif no es un GIF');
+  assert.ok(bytes.length < 5_000_000, `el GIF pesa ${bytes.length} bytes (el tope es 5 MB)`);
+  for (const i of IDIOMAS) {
+    const r = fs.readFileSync(path.join(RAIZ, archivo[i]), 'utf8');
+    const D = DICCIONARIOS[i];
+    assert.ok(r.includes('docs/capturas/oficina-navidad.gif'), `${archivo[i]}: no muestra el GIF`);
+    assert.ok(r.includes('Gemini CLI') && r.includes('~/.gemini'), `${archivo[i]}: no nombra Gemini CLI ni ~/.gemini`);
+    assert.ok(r.includes(`**${D.personalizar}`), `${archivo[i]}: no nombra «${D.personalizar}» como la página`);
+    assert.ok(r.includes(`**${D.sonido}`), `${archivo[i]}: no nombra «${D.sonido}» como la página`);
+  }
+});
+
 test('revisión v3: cada README dice que "ocultar" es solo para la pantalla y no promete una llave de un solo uso', () => {
   const archivo = { en: 'README.md', es: 'README.es.md', 'pt-BR': 'README.pt-BR.md', 'zh-CN': 'README.zh-CN.md', it: 'README.it.md', ja: 'README.ja.md' };
   for (const i of IDIOMAS) {

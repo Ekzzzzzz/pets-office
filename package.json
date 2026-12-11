@@ -1,6 +1,6 @@
 {
   "name": "pets-office",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A pixel-art office where your AI coding agents (Claude Code, Codex) work as little pets. Read-only: it only watches, never touches.",
   "keywords": [
     "claude-code",

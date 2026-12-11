@@ -5,9 +5,11 @@
 > これは[英語版 README](README.md)（正本）の翻訳です。
 
 AI コーディングエージェントがペットになって働く、ピクセルアートのオフィスです。
-Pets Office は **Claude Code**（1 つまたは複数のアカウント）と **Codex CLI** のセッションを見て、誰が作業中か、考え中か、あなたの返事待ちか、完了したか、利用枠が切れたかを表示します。
+Pets Office は **Claude Code**（1 つまたは複数のアカウント）、**Codex CLI**、**Gemini CLI** のセッションを見て、誰が作業中か、考え中か、あなたの返事待ちか、完了したか、利用枠が切れたかを表示します。
 
 ![6 プロジェクト・30 エージェントのオフィス（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+![クリスマス仕様のオフィスが動くところ（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **見るだけ、決して触りません。** フックをインストールせず、設定も変えず、エージェントを起動・停止することもありません。エージェントがもともと書き出すセッションファイルを読むだけです。
 
@@ -18,11 +20,13 @@ Pets Office は **Claude Code**（1 つまたは複数のアカウント）と *
 - **ローカル時刻で昼と夜。** 18:00 ごろ日が沈み、ランプと画面が灯ります。06:00 ごろ朝が戻ります。
 - **6 言語：** English、Español、Português、中文、Italiano、日本語。ページで選べて（記憶されます）、`--lang` でも指定できます。
 - **スマホから、** Tailscale 経由・起動のたびに変わるキーで。
+- **自分好みに：** プログラムごとにペットを 4 匹から選び、6 種類のアクセサリーで着せ替えできます。クリスマスセットにはサンタ帽、マフラー、電飾、小さなツリーが入っています。選んだものはブラウザーに保存され、何も選ばなければ今までどおりのオフィスです。
+- **サウンド（開いたときはオフ）：** タスクの開始・完了・失敗のときにやさしい音が鳴ります。ボタンでオンにでき、ページが覚えています。ただし、その訪問でページに一度触れるまでは鳴りません。
 - **速くて軽い：** 実行時の依存ゼロ。30 エージェントでもノート PC で 1 フレーム 1 ms 未満。
 
 ## 必要なもの
 - **Node.js 20** 以降（ソースコードからビルドする場合は 20.19+ または 22.12+）。
-- 同じコンピューターで使う Claude Code または Codex CLI（Pets Office は `~/.claude` と `~/.codex` を読みます）。
+- 同じコンピューターで使う Claude Code、Codex CLI、Gemini CLI のどれか（Pets Office は `~/.claude`、`~/.codex`、`~/.gemini` を読みます）。
 - 任意（スマホ用）：コンピューターとスマホの [Tailscale](https://tailscale.com)。
 
 ## はじめに
@@ -96,11 +100,11 @@ tailscale serve --bg 4747
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
 ## アカウント
-`~/.claude`、`~/.codex`、`$CLAUDE_CONFIG_DIR` は自動で見つけます。ほかのアカウントは `--account` か `~/.config/pets-office/config.json` で追加します：
+`~/.claude`、`~/.codex`、`~/.gemini`、`$CLAUDE_CONFIG_DIR` は自動で見つけます。ほかのアカウントは `--account` か `~/.config/pets-office/config.json` で追加します：
 ```json
 { "lang": "ja", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-ペット（`mascota`）：`gato`（ネコ）、`perro`（イヌ）、`pinguino`（ペンギン）、`hamster`（ハムスター）、`conejo`（ウサギ）、`zorro`（キツネ）。
+ペット（`mascota`）：`gato`（ネコ）、`perro`（イヌ）、`pinguino`（ペンギン）、`hamster`（ハムスター）、`conejo`（ウサギ）、`zorro`（キツネ）、`oso`（クマ）、`panda`（パンダ）、`mapache`（アライグマ）、`buho`（フクロウ）、`pollito`（ヒヨコ）、`rana`（カエル）。ページの「自分好みに」で、プログラムごとに 4 匹から選べます。
 
 ## ペットの動きの意味
 すべての動きは実際のセッションデータから来ていて、偶然ではありません：

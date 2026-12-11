@@ -3,14 +3,15 @@
 // La página arma con esto otra foto, sin esos nombres, y la usan el dibujo, la tele y la ficha: así no hay un
 // lugar que se olvide. Es solo para la pantalla: los datos llegan igual a la página.
 import type { Agente, EstadoOficina, Falla, Paso } from '../server/tipos';
-import { etiquetaSegura } from '../server/verbos';
-import { DICCIONARIOS, t } from './i18n';
+import { etiquetaSegura } from '../server/verbos.ts';
+import { DICCIONARIOS, t } from './i18n.ts';
+import { ACCESORIOS } from './sprites.ts';
 
 export const OCULTO = '•••';
 
 // Las ramas que tiene cualquier repo no dicen nada (y `main` sigue gris en el dibujo).
 const RAMAS_COMUNES = new Set(['main', 'master', 'develop', 'dev', 'trunk']);
-const CUENTA_COMUN = /^(Claude|Codex)( [A-Z])?$/;
+const CUENTA_COMUN = /^(Claude|Codex|Gemini)( [A-Z])?$/;
 
 // Un modelo se ve solo si cada pedazo de su nombre es de una familia conocida, una versión corta, una fecha o una
 // palabra de modelo ("claude-opus-4-5-20251101", "gpt-6.2-sol", "gemini-2.5-pro"); "claude-cliente" no pasa, y
@@ -96,6 +97,8 @@ export function anonimizar(foto: EstadoOficina, alias: Alias): EstadoOficina {
       tipo: c.tipo,
       mascota: `m_${c.mascota}` in DICCIONARIOS.en ? c.mascota : 'otra',
       carpeta: OCULTO,
+      // lo que eligió la persona en la página (gorro, bufanda…): una lista fija, sin nombres propios
+      ...(c.accesorios ? { accesorios: c.accesorios.filter((a) => Object.hasOwn(ACCESORIOS, a)) } : {}),
     })),
     agentes: foto.agentes.map(agente),
   };

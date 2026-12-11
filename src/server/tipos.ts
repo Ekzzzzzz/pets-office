@@ -1,6 +1,6 @@
 // Tipos compartidos entre el servidor y la página.
 
-export type TipoCli = 'claude' | 'codex';
+export type TipoCli = 'claude' | 'codex' | 'gemini';
 
 export type Estado =
   | 'trabajando' // está usando una herramienta (comando, archivo…)
@@ -60,6 +60,8 @@ export interface CuentaVista {
   tipo: TipoCli;
   mascota: string;
   carpeta: string;
+  /** Lo que eligió la persona en la página (gorro, bufanda…); el servidor nunca lo manda. */
+  accesorios?: string[];
 }
 
 export interface EstadoOficina {

@@ -1,4 +1,4 @@
-// Arma un HOME falso con una oficina llena: 30 agentes en 6 proyectos, con todos los comportamientos a la vista.
+// Arma un HOME falso con una oficina llena (Claude Code, Codex y Gemini CLI) en 6 proyectos, con todos los comportamientos a la vista.
 // Uso: node scripts/demo.mjs <carpeta-vacía>   y después   HOME=<carpeta> node dist/cli.js
 // Todo es inventado: nada sale de sesiones reales.
 import fs from 'node:fs';
@@ -116,6 +116,34 @@ export function armarDemo(H, ahora = Date.now()) {
   codex('indices', 'datos', 'dev', 'exec');
   codex('export', 'datos', 'dev', 'termino');
   codex('portada', 'landing', 'main', 'termino');
+
+  // --- Gemini CLI: carpeta por proyecto (slug + .project_root) y una línea por mensaje ---
+  const gem = (proyecto, nombre, tipo, pedido) => {
+    const dirProy = path.join(H, '.gemini', 'tmp', proyecto);
+    fs.mkdirSync(dirProy, { recursive: true });
+    fs.writeFileSync(path.join(dirProy, '.project_root'), `/p/${proyecto}\n`);
+    const sid = `${nombre.padEnd(8, '0')}-0000-4000-8000-000000000000`;
+    const m = (min, e) => ({ timestamp: iso(min), ...e });
+    const u = (min) => m(min, { id: 'u1', type: 'user', content: [{ text: pedido }] });
+    const g = (min, id, texto, tools) => m(min, { id, type: 'gemini', content: texto, model: 'gemini-2.5-pro', ...(tools ? { toolCalls: tools } : {}) });
+    const t = (min, id, name, args, status = 'success') => ({ id, name, args, status, timestamp: iso(min) });
+    const L = {
+      comando: [u(6), g(0, 'g1', '', [t(0, 't1', 'run_shell_command', { command: `npm test -- ${nombre}` }, 'executing')])],
+      racha: [
+        u(9),
+        ...[5, 4, 3].flatMap((k) => [g(k, `g${k}`, '', [t(k, `t${k}`, 'replace', { file_path: `/p/${proyecto}/src/p${k}.ts` })])]),
+        g(0, 'g1', '', [t(0, 't1', 'replace', { file_path: `/p/${proyecto}/src/p1.ts` }, 'executing')]),
+      ],
+      espera: [u(9), g(0, 'g1', 'Done. Should I review it or move on?')],
+      termino: [u(30), g(12, 'g1', 'Finished.')],
+    }[tipo];
+    const archivo = path.join(dirProy, 'chats', `session-2026-12-11T10-30-${sid.slice(0, 8)}.jsonl`);
+    w(archivo, [{ sessionId: sid, projectHash: 'demo', startTime: iso(30), lastUpdated: iso(0) }, ...L], tipo === 'termino' ? 12 : 0);
+  };
+  gem('tienda', 'gtienda', 'comando', 'Add a dark theme to the store');
+  gem('blog', 'gblog', 'racha', 'Rewrite the blog intro');
+  gem('datos', 'gdatos', 'espera', 'Summarize the tables');
+  gem('landing', 'glanding', 'termino', 'Translate the homepage');
 
   fs.mkdirSync(path.join(H, '.config', 'pets-office'), { recursive: true });
   fs.writeFileSync(path.join(H, '.config', 'pets-office', 'config.json'), JSON.stringify({ cuentas: [{ tipo: 'claude', carpeta: '~/.claude-b', nombre: 'Claude B', mascota: 'perro' }] }));

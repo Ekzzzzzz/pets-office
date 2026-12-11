@@ -77,7 +77,7 @@ ${OPCIONES({
   version: 'Show the version',
   help: 'Show this help',
 })}
-Finds ~/.claude and ~/.codex on its own. Example config.json:
+Finds ~/.claude, ~/.codex and ~/.gemini on its own. Example config.json:
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 `,
     abierta: '🐾 Pets Office is open at {url}',
@@ -86,7 +86,7 @@ Finds ~/.claude and ~/.codex on its own. Example config.json:
     compartir: '   Anyone with the link can see your office: share it only on a trusted network (for example, Tailscale).',
     serve: '   For HTTPS on your phone: tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   Ctrl+C to close.',
-    sinCuentas: 'I could not find ~/.claude or ~/.codex. Add an account with --account or in the config file (--help).',
+    sinCuentas: 'I could not find ~/.claude, ~/.codex or ~/.gemini. Add an account with --account or in the config file (--help).',
     noPude: 'pets-office: could not open the office: {porque}',
     ipAjena: 'the IP {ip} does not belong to this computer',
   },
@@ -96,7 +96,7 @@ Solo mira: nunca escribe en las carpetas de tus agentes ni lanza nada.
 
 Uso: pets-office [opciones]
 ${OPCIONES(ESPAÑOL_OPC)}
-Encuentra solas ~/.claude y ~/.codex. Ejemplo de config.json:
+Encuentra solas ~/.claude, ~/.codex y ~/.gemini. Ejemplo de config.json:
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 También acepta las opciones en español: --puerto, --cuenta, --minutos, --una-vez.
 `,
@@ -106,7 +106,7 @@ También acepta las opciones en español: --puerto, --cuenta, --minutos, --una-v
     compartir: '   Quien tenga el enlace puede ver tu oficina: compártelo solo en una red de confianza (por ejemplo, Tailscale).',
     serve: '   Para HTTPS en el celular: tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   Ctrl+C para cerrar.',
-    sinCuentas: 'No encontré ~/.claude ni ~/.codex. Suma una cuenta con --account o en el archivo de configuración (--help).',
+    sinCuentas: 'No encontré ~/.claude, ~/.codex ni ~/.gemini. Suma una cuenta con --account o en el archivo de configuración (--help).',
     noPude: 'pets-office: no pude abrir la oficina: {porque}',
     ipAjena: 'la IP {ip} no es de este equipo',
   },
@@ -128,7 +128,7 @@ ${OPCIONES({
   version: 'Mostra a versão',
   help: 'Mostra esta ajuda',
 })}
-Encontra ~/.claude e ~/.codex sozinho. Exemplo de config.json:
+Encontra ~/.claude, ~/.codex e ~/.gemini sozinho. Exemplo de config.json:
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 `,
     abierta: '🐾 Pets Office aberto em {url}',
@@ -137,7 +137,7 @@ Encontra ~/.claude e ~/.codex sozinho. Exemplo de config.json:
     compartir: '   Quem tiver o link pode ver seu escritório: compartilhe só em uma rede de confiança (por exemplo, Tailscale).',
     serve: '   Para HTTPS no celular: tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   Ctrl+C para fechar.',
-    sinCuentas: 'Não encontrei ~/.claude nem ~/.codex. Adicione uma conta com --account ou no arquivo de configuração (--help).',
+    sinCuentas: 'Não encontrei ~/.claude, ~/.codex nem ~/.gemini. Adicione uma conta com --account ou no arquivo de configuração (--help).',
     noPude: 'pets-office: não consegui abrir o escritório: {porque}',
     ipAjena: 'o IP {ip} não é deste computador',
   },
@@ -159,7 +159,7 @@ ${OPCIONES({
   version: '显示版本',
   help: '显示此帮助',
 })}
-会自动找到 ~/.claude 和 ~/.codex。config.json 示例：
+会自动找到 ~/.claude、~/.codex 和 ~/.gemini。config.json 示例：
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 `,
     abierta: '🐾 Pets Office 已打开：{url}',
@@ -168,7 +168,7 @@ ${OPCIONES({
     compartir: '   拿到链接的人都能看到你的办公室：只在可信网络（例如 Tailscale）中分享。',
     serve: '   手机使用 HTTPS：tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   按 Ctrl+C 关闭。',
-    sinCuentas: '没有找到 ~/.claude 或 ~/.codex。请用 --account 或在配置文件中添加账号（--help）。',
+    sinCuentas: '没有找到 ~/.claude、~/.codex 或 ~/.gemini。请用 --account 或在配置文件中添加账号（--help）。',
     noPude: 'pets-office：无法打开办公室：{porque}',
     ipAjena: 'IP {ip} 不属于本机',
   },
@@ -190,7 +190,7 @@ ${OPCIONES({
   version: 'Mostra la versione',
   help: 'Mostra questo aiuto',
 })}
-Trova da solo ~/.claude e ~/.codex. Esempio di config.json:
+Trova da solo ~/.claude, ~/.codex e ~/.gemini. Esempio di config.json:
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 `,
     abierta: '🐾 Pets Office aperto su {url}',
@@ -199,7 +199,7 @@ Trova da solo ~/.claude e ~/.codex. Esempio di config.json:
     compartir: '   Chiunque abbia il link può vedere il tuo ufficio: condividilo solo in una rete fidata (per esempio Tailscale).',
     serve: '   Per HTTPS sul telefono: tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   Ctrl+C per chiudere.',
-    sinCuentas: 'Non ho trovato ~/.claude né ~/.codex. Aggiungi un account con --account o nel file di configurazione (--help).',
+    sinCuentas: 'Non ho trovato ~/.claude, ~/.codex né ~/.gemini. Aggiungi un account con --account o nel file di configurazione (--help).',
     noPude: 'pets-office: non sono riuscito ad aprire l’ufficio: {porque}',
     ipAjena: 'l’IP {ip} non appartiene a questo computer',
   },
@@ -221,7 +221,7 @@ ${OPCIONES({
   version: 'バージョンを表示',
   help: 'このヘルプを表示',
 })}
-~/.claude と ~/.codex は自動で見つけます。config.json の例：
+~/.claude、~/.codex、~/.gemini は自動で見つけます。config.json の例：
   { "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 `,
     abierta: '🐾 Pets Office を開きました：{url}',
@@ -230,7 +230,7 @@ ${OPCIONES({
     compartir: '   リンクを持つ人は誰でもオフィスを見られます。信頼できるネットワーク（例：Tailscale）でだけ共有してください。',
     serve: '   スマホで HTTPS を使うには：tailscale serve --bg {puerto}  →  https://{host}/',
     cerrar: '   Ctrl+C で終了。',
-    sinCuentas: '~/.claude も ~/.codex も見つかりません。--account か設定ファイルでアカウントを追加してください（--help）。',
+    sinCuentas: '~/.claude も ~/.codex も ~/.gemini も見つかりません。--account か設定ファイルでアカウントを追加してください（--help）。',
     noPude: 'pets-office：オフィスを開けませんでした：{porque}',
     ipAjena: 'IP {ip} はこのコンピューターのものではありません',
   },
