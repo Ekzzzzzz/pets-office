@@ -266,7 +266,7 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
       for (const s of p.salas)
         for (const me of s.mesas) {
           const a = ocupadas.get(`${me.x},${me.y}`);
-          capas.push({ z: me.y + 12, f: () => dibujarMesa(ctx, me, a, a && sen.get(a.id), t, encima, estiloDe(s).gris) });
+          capas.push({ z: me.y + 12, f: () => dibujarMesa(ctx, me, a, a && sen.get(a.id), t, encima, estiloDe(s).gris, s.tipo !== 'ceo') });
         }
       const mc = p.ceo.mesa!;
       const mceoAntes = movs.current.get(CEO);
@@ -1219,7 +1219,7 @@ function pantalla(ctx: CanvasRenderingContext2D, x: number, y: number, a: Agente
   }
 }
 
-function dibujarMesa(ctx: CanvasRenderingContext2D, m: Punto, a: Agente | undefined, s: Senales | undefined, t: number, encima: (() => void)[], gris = false) {
+function dibujarMesa(ctx: CanvasRenderingContext2D, m: Punto, a: Agente | undefined, s: Senales | undefined, t: number, encima: (() => void)[], gris: boolean, conMonitor: boolean) {
   // el escritorio de la maqueta 5 (cubierta, frente con cajonera y patas), adelante de quien se sienta
   const A = arte();
   pon(ctx, gris ? A.escritorioGris : A.escritorio, m.x - 3, m.y - 6);
@@ -1228,6 +1228,7 @@ function dibujarMesa(ctx: CanvasRenderingContext2D, m: Punto, a: Agente | undefi
   r(ctx, '#aab2c8', m.x + 10, m.y + 5, 30, 3);
   if (a?.estado === 'trabajando') r(ctx, '#4f7cff', m.x + 12 + (Math.floor(t / (s?.actividad === 'edita' ? 50 : 90)) % 6) * 4, m.y + 2, 3, 3);
   r(ctx, '#f7f5ef', m.x + 44, m.y + 2, 6, 7); // mouse
+  if (!conMonitor) return; // el CEO tiene su propia laptop
   // monitor a la derecha, con su marco en pixel art
   pon(ctx, A.monitor, m.x + 52, m.y - 30);
   if (a && s) pantalla(ctx, m.x + 57, m.y - 25, a, s, t);
