@@ -1,28 +1,35 @@
-# 🐾 Pets Office
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/logo.png" alt="" width="96" height="96">
+</p>
+<h1 align="center">Pets Office</h1>
+<p align="center">Um escritório em pixel art onde seus agentes de IA trabalham como mascotinhos.</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office"><img src="https://img.shields.io/npm/v/pets-office?label=npm&amp;color=cb3837" alt="npm"></a>
+  <img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT">
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-417e38" alt="Node.js ≥ 20">
+  <a href="#plataformas"><img src="https://img.shields.io/badge/Linux%20testado-2765a4" alt="Linux testado"></a>
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office">npm</a> · <a href="#capturas-de-tela">Capturas de tela</a> · <a href="#use-no-celular">Use no celular</a> · <a href="#idiomas">Idiomas</a>
+</p>
 
-[English](README.md) · [Español](README.es.md) · **Português** · [中文](README.zh-CN.md) · [Italiano](README.it.md) · [日本語](README.ja.md)
-
-> Tradução do [README em inglês](README.md), que é o principal.
-
-Um escritório em pixel art onde seus agentes de IA trabalham como mascotinhos.
-O Pets Office observa suas sessões do **Claude Code** (uma ou várias contas) , do **Codex CLI** e do **Gemini CLI** e mostra quem está trabalhando, quem está pensando, quem espera por você, quem terminou e quem ficou sem cota.
-
-![O escritório com 30 agentes em 6 projetos (dados falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-![O escritório de Natal em movimento (dados falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+O Pets Office observa suas sessões do **Claude Code** (uma ou várias contas), do **Codex CLI** e do **Gemini CLI** e mostra quem está trabalhando, quem está pensando, quem espera por você, quem terminou e quem ficou sem cota.
 
 **Só observa, nunca mexe.** Não instala hooks, não muda sua configuração e não inicia nem para agentes. Só lê os arquivos de sessão que seus agentes já escrevem.
 
-## Recursos
-- **Um departamento por projeto.** Cada um tem sua aparência e mostra a branch, quantos trabalham, quem espera por você e se algo falhou.
-- **Comportamentos com significado.** Fumaça no monitor é um comando que falhou; papéis voando, uma sequência de edições; canecas vazias, quanto tempo a tarefa já leva. Nada é aleatório.
-- **Uma empresa de verdade:** a sala do CEO (você, o pinguim de coroa), um corredor com elevador, cozinha, refeitório e uma sala de estar com pingue-pongue e uma estação de carga com a cota de cada conta.
-- **Dia e noite pelo seu horário local.** O sol se põe por volta das 18:00 e as luminárias e telas acendem; o dia volta por volta das 06:00.
-- **Seis idiomas:** English, Español, Português, 中文, Italiano e 日本語. Escolha na página (fica salvo) ou use `--lang`.
-- **No celular,** via Tailscale: um só link fixo e sem chave, um QR code no terminal e um ícone na Tela de Início ([tutorial](#use-no-celular)).
-- **Personalize.** Cada conta, e você como CEO, pode ser qualquer um dos 12 mascotes, com 13 acessórios (a coroa e a tiara são só do CEO, seja qual for o mascote), e cada um pode ter o cargo que você escrever ("Revisor", "Meu assistente"). O pacote de Natal traz gorros de Papai Noel, cachecóis, luzinhas e uma arvorezinha. Fica salvo no seu navegador; se você não escolher nada, o escritório fica como antes.
-- **Som, desligado ao abrir.** Sininhos suaves quando uma tarefa começa, termina ou falha. O botão liga e a página lembra; mesmo assim, nada toca até você tocar na página naquela visita.
-- **Rápido e leve:** sem dependências em execução; cada quadro leva menos de 1 ms num notebook com 30 agentes.
+## Conheça os mascotes
+
+![Os 12 mascotes, cada um com uma amostra do gorro e do cachecol do pacote de Natal.](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
+
+## Plataformas
+
+| Sistema | Aplicativo web local com Node.js 20+ | `autostart` |
+| --- | --- | --- |
+| **Linux** | Desenvolvido e testado no Fedora | Disponível com `systemd --user` |
+| **macOS** | Deve funcionar · ainda não testado | Informa que o recurso está indisponível e não altera nada |
+| **Windows** | Deve funcionar · ainda não testado | Informa que o recurso está indisponível e não altera nada |
+
+O Pets Office aplica permissões POSIX (`0600`) à chave salva no Linux e no macOS. No Windows, o acesso depende das permissões do sistema de arquivos.
 
 ## Requisitos
 - **Node.js 20** ou mais recente (para compilar a partir do código: 20.19+ ou 22.12+).
@@ -56,7 +63,9 @@ Depois de clonar, rode `npm run build` uma vez: o `npm install` não gera o `dis
 `npm install -g github:Ekzzzzzz/pets-office` não funciona nas versões atuais do npm: numa instalação global a partir do git, o npm não instala as ferramentas de build do pacote. Use o registro ou os passos acima.
 </details>
 
-### Opções
+<details>
+<summary>Opções</summary>
+
 | Opção | O que faz |
 |---|---|
 | `phone` | Link fixo para o seu celular via `tailscale serve`, sem chave: só o seu login do Tailscale entra ([abaixo](#use-no-celular)) |
@@ -72,8 +81,36 @@ Depois de clonar, rode `npm run build` uma vez: o `npm install` não gera o `dis
 | `--lang <en\|es\|pt-BR\|zh-CN\|it\|ja>` | Idioma do terminal e padrão da página |
 | `--once` | Imprime o retrato do escritório em JSON e sai |
 
+</details>
+
+## Capturas de tela
+
+![O escritório com 30 agentes em 6 projetos (dados falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+<details>
+<summary>O escritório de Natal em movimento</summary>
+
+![O escritório de Natal em movimento (dados falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
+</details>
+
+## Recursos
+- **Um departamento por projeto.** Cada um tem sua aparência e mostra a branch, quantos trabalham, quem espera por você e se algo falhou.
+- **Comportamentos com significado.** Fumaça no monitor é um comando que falhou; papéis voando, uma sequência de edições; canecas vazias, quanto tempo a tarefa já leva. Nada é aleatório.
+- **Uma empresa de verdade:** a sala do CEO (você, o pinguim de coroa), um corredor com elevador, cozinha, refeitório e uma sala de estar com pingue-pongue e uma estação de carga com a cota de cada conta.
+- **Dia e noite pelo seu horário local.** O sol se põe por volta das 18:00 e as luminárias e telas acendem; o dia volta por volta das 06:00.
+- **Seis idiomas:** English, Español, Português, 中文, Italiano e 日本語. Escolha na página (fica salvo) ou use `--lang`.
+- **No celular,** via Tailscale: um só link fixo e sem chave, um QR code no terminal e um ícone na Tela de Início ([tutorial](#use-no-celular)).
+- **Personalize.** Cada conta, e você como CEO, pode ser qualquer um dos 12 mascotes, com 13 acessórios (a coroa e a tiara são só do CEO, seja qual for o mascote), e cada um pode ter o cargo que você escrever ("Revisor", "Meu assistente"). O pacote de Natal traz gorros de Papai Noel, cachecóis, luzinhas e uma arvorezinha. Fica salvo no seu navegador; se você não escolher nada, o escritório fica como antes.
+- **Som, desligado ao abrir.** Sininhos suaves quando uma tarefa começa, termina ou falha. O botão liga e a página lembra; mesmo assim, nada toca até você tocar na página naquela visita.
+- **Rápido e leve:** sem dependências em execução; cada quadro leva menos de 1 ms num notebook com 30 agentes.
+
 ## Use no celular
+
 O jeito seguro é o [Tailscale](https://tailscale.com): uma rede privada entre seus dispositivos. O Pets Office nunca escuta em `0.0.0.0`. O jeito fácil: um link fixo, sem chave, e um ícone na tela de início.
+
+<details>
+<summary>Configurar o Tailscale, o link fixo e o ícone na tela inicial</summary>
 
 **1. Tailscale** no computador e no celular, com a mesma conta. No console do Tailscale → *DNS*, ative **HTTPS Certificates** (o `tailscale serve` precisa disso).
 
@@ -118,9 +155,11 @@ Ele inicia quando você faz login.
 ```bash
 pets-office --host "$(tailscale ip -4)"
 ```
-O terminal mostra um link com uma **chave** (`#llave=…`). Sem a chave, o escritório não mostra nenhum dado (`401`). A chave é fixa (salva em `~/.config/pets-office/llave`, que só você pode ler), então um favorito do Safari continua funcionando depois de reiniciar; `pets-office --rotate` a troca. Para um ícone na tela de início use `phone`: o app da tela de início não compartilha o armazenamento do Safari, então não teria a chave. `--allowed-host your-computer.your-tailnet.ts.net` com `tailscale serve --bg 4747` (uma chave atrás de HTTPS na porta 443) continua funcionando.
+O terminal mostra um link com uma **chave** (`#llave=…`). Sem a chave, o escritório não mostra nenhum dado (`401`). A chave é fixa (salva em `~/.config/pets-office/llave`), então um favorito do Safari continua funcionando depois de reiniciar; `pets-office --rotate` a troca. Para um ícone na tela de início use `phone`: o app da tela de início não compartilha o armazenamento do Safari, então não teria a chave. `--allowed-host your-computer.your-tailnet.ts.net` com `tailscale serve --bg 4747` (uma chave atrás de HTTPS na porta 443) continua funcionando.
 
-<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
+</details>
+
+<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" alt="O escritório no celular" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" alt="O escritório à noite no celular" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" alt="A ficha de um mascote ao tocar nele" width="240">
 
 ## Contas
 Encontra `~/.claude`, `~/.codex`, `~/.gemini` e `$CLAUDE_CONFIG_DIR` sozinho. Para adicionar outra conta, use `--account` ou `~/.config/pets-office/config.json`:
@@ -128,6 +167,14 @@ Encontra `~/.claude`, `~/.codex`, `~/.gemini` e `$CLAUDE_CONFIG_DIR` sozinho. Pa
 { "lang": "pt-BR", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
 Mascotes (`mascota`): `gato`, `perro` (cachorro), `pinguino`, `hamster`, `conejo` (coelho), `zorro` (raposa), `oso` (urso), `panda`, `mapache` (guaxinim), `buho` (coruja), `pollito` (pintinho), `rana` (sapo). Na página, **Personalize** abre o painel **Escolha seus personagens**, onde cada conta e o CEO podem ser qualquer um dos 12 mascotes.
+
+## Como o Pets Office lê as sessões
+
+| Programa | O que lê | Estados |
+| --- | --- | --- |
+| Claude Code | `<folder>/projects/*/*.jsonl`, `…/<session>/subagents/` | trabalhando (usando uma ferramenta), pensando, aguardando você (fim do turno), concluído, sem cota (erro `rate_limit`) |
+| Codex CLI | `<folder>/sessions/YYYY/MM/DD/*.jsonl` | trabalhando (comando aberto), pensando, concluído (`task_complete`), sem cota (`rate_limits`) |
+| Gemini CLI | `<folder>/tmp/<project>/chats/session-*.jsonl` (e os antigos `.json`) | trabalhando (chamada de ferramenta em andamento), pensando, aguardando você (fim do turno), concluído, sem cota (erro 429 ou `RESOURCE_EXHAUSTED`; Gemini não informa a porcentagem da cota) |
 
 ## O que os mascotes fazem
 Cada comportamento vem de um dado real da sessão, nunca do acaso:
@@ -145,7 +192,7 @@ Cada comportamento vem de um dado real da sessão, nunca do acaso:
 
 ## Privacidade
 - O Pets Office não faz requisições à internet por conta própria e não tem telemetria. Suas sessões só saem do computador se você o abrir com `pets-office phone` (só para o seu login do Tailscale), `--host` ou `--allowed-host` (só para quem tiver a chave).
-- Só **lê** arquivos (`open` somente leitura); nunca escreve nas pastas dos seus agentes. A única coisa que ele escreve é a própria chave, em `~/.config/pets-office/llave`. Com `phone`, faz ao Tailscale duas perguntas somente leitura (`tailscale status --json`, `tailscale serve status --json`) e nunca altera o Tailscale.
+- Só **lê** arquivos (`open` somente leitura); nunca escreve nas pastas dos seus agentes. Ao servir o escritório, a CLI só grava sua própria chave em `~/.config/pets-office/llave`. Os comandos explícitos `autostart on/off` gerenciam a unidade de usuário do systemd do aplicativo. Com `phone`, faz ao Tailscale duas perguntas somente leitura (`tailscale status --json`, `tailscale serve status --json`) e nunca altera o Tailscale.
 - Por padrão só responde em `127.0.0.1`, rejeita cabeçalhos `Host` estranhos (proteção contra DNS rebinding) e recusa o que chega por um proxy (cabeçalhos de encaminhamento, HTTP/1.0 ou `Connection: close`). Abrir para uma rede sempre exige `phone`, `--host` ou `--allowed-host`. Sem eles não há chave: nunca o coloque assim atrás de um proxy ou túnel (o Pets Office reconhece os proxies comuns, mas não todos, nem um túnel TCP simples).
 - No modo celular, confia no cabeçalho `Tailscale-User-Login` que o `tailscale serve` adiciona (e remove se um navegador o enviar), só em `127.0.0.1` e só para o seu login: todo o resto recebe `403`. No Linux, além disso, confere se a conexão foi aberta pelo `tailscaled` (root) ou por você, então outro usuário deste computador não consegue enviar esse cabeçalho; no macOS e no Windows isso não dá para conferir, então lá use o modo celular só em um computador em que mais ninguém entra. Com `--host`, cabeçalhos do Tailscale não abrem nada.
 - **Ocultar caminhos e comandos** é só para a tela (capturas, compartilhar a tela): com a opção ligada, nenhuma parte do escritório mostra um nome próprio. Projetos, branches, agentes e contas com nome próprio viram apelidos ("Projeto 1", "Agente 2"), ferramentas desconhecidas aparecem como "Uma ferramenta" ou "Uma ferramenta MCP", modelos estranhos como `•••`, e os comandos, os caminhos, os pedidos e as mensagens ficam escondidos. Não protege nenhum dado: a página recebe tudo igual, e quem tiver a chave vê tudo.
@@ -160,7 +207,16 @@ npm run dev:web
 node scripts/demo.mjs /tmp/fake-office && HOME=/tmp/fake-office node dist/cli.js
 node scripts/capturas.mjs --tmp <folder>
 ```
+
+`node scripts/capturas-mascotas.mjs` — gera a galeria de mascotes e o logo (requer ImageMagick 7 com suporte a SVG e uma fonte sem serifa).
+
 Adicione `?hora=22:00` ao endereço da página para ver o escritório em outro horário. Para adicionar outro programa, veja `src/server/adaptadores/tipo.ts`. As regras para quem contribui estão em [AGENTS.md](AGENTS.md).
+
+## Idiomas
+
+[English](https://github.com/Ekzzzzzz/pets-office/blob/main/README.md) · [Español](https://github.com/Ekzzzzzz/pets-office/blob/main/README.es.md) · **Português** · [中文](https://github.com/Ekzzzzzz/pets-office/blob/main/README.zh-CN.md) · [Italiano](https://github.com/Ekzzzzzz/pets-office/blob/main/README.it.md) · [日本語](https://github.com/Ekzzzzzz/pets-office/blob/main/README.ja.md)
+
+> Tradução do [README em inglês](https://github.com/Ekzzzzzz/pets-office/blob/main/README.md), que é o principal.
 
 ## Licença
 [MIT](LICENSE)

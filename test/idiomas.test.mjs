@@ -89,13 +89,14 @@ test('v3: --allowed-host acepta solo ese nombre (con o sin :443) y rechaza comod
 
 test('v3: el README principal es en inglés y enlaza las 5 traducciones, que existen y avisan que son traducción', () => {
   const principal = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
-  assert.match(principal, /^# 🐾 Pets Office/);
+  const enlace = 'https://github.com/Ekzzzzzz/pets-office/blob/main/';
+  assert.match(principal, /^<h1 align="center">Pets Office<\/h1>$/m);
   assert.match(principal, /## Getting started/);
   for (const f of ['README.es.md', 'README.pt-BR.md', 'README.zh-CN.md', 'README.it.md', 'README.ja.md']) {
-    assert.ok(principal.includes(`](${f})`), `falta el enlace a ${f}`);
+    assert.ok(principal.includes(`](${enlace}${f})`), `falta el enlace a ${f}`);
     const tr = fs.readFileSync(path.join(RAIZ, f), 'utf8');
-    assert.ok(tr.includes('](README.md)'), `${f} no enlaza al README en inglés`);
-    assert.match(tr.split('\n').slice(0, 6).join('\n'), /^> .*README/m, `${f} no avisa arriba que es traducción`);
+    assert.ok(tr.includes(`](${enlace}README.md)`), `${f} no enlaza al README en inglés`);
+    assert.match(tr, /^> .*README/m, `${f} no avisa que es traducción`);
   }
 });
 

@@ -1,26 +1,35 @@
-# 🐾 Pets Office
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/logo.png" alt="" width="96" height="96">
+</p>
+<h1 align="center">Pets Office</h1>
+<p align="center">A pixel-art office where your AI coding agents work as little pets.</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office"><img src="https://img.shields.io/npm/v/pets-office?label=npm&amp;color=cb3837" alt="npm"></a>
+  <img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT">
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-417e38" alt="Node.js ≥ 20">
+  <a href="#platforms"><img src="https://img.shields.io/badge/Linux%20tested-2765a4" alt="Linux tested"></a>
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office">npm</a> · <a href="#screenshots">Screenshots</a> · <a href="#use-it-from-your-phone">Use it from your phone</a> · <a href="#languages">Languages</a>
+</p>
 
-**English** · [Español](README.es.md) · [Português](README.pt-BR.md) · [中文](README.zh-CN.md) · [Italiano](README.it.md) · [日本語](README.ja.md)
-
-A pixel-art office where your AI coding agents work as little pets.
 Pets Office watches your **Claude Code** sessions (one or more accounts) and your **Codex CLI** and **Gemini CLI** sessions, and shows you who is working, who is thinking, who is waiting for you, who is done and who ran out of quota.
-
-![The office with 30 agents in 6 projects (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-![The holiday office in motion (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **Read-only, always.** It installs no hooks, changes none of your settings and never starts or stops an agent. It only reads the session files your agents already write.
 
-## Features
-- **One department per project.** Each one looks different and tells you its branch, how many pets are working, who is waiting for you and whether something failed.
-- **Behaviors that mean something.** Smoke from the monitor is a failed command; flying papers are a streak of edits; empty mugs show how long the task has taken. Nothing is random (see [What the pets do](#what-the-pets-do)).
-- **A real company floor:** the CEO's office (that's you, the penguin with the crown), a hallway with an elevator, a kitchen, a dining room and a lounge with ping-pong and a charging station that shows each account's quota.
-- **Day and night by your local time.** The sun sets around 18:00 and the lamps and screens light up; the day comes back around 06:00.
-- **Six languages:** English, Español, Português, 中文, Italiano and 日本語. Pick one in the page (it is remembered) or use `--lang`.
-- **From your phone,** over Tailscale: one fixed link with no key, a QR code in the terminal and an icon on your home screen ([tutorial](#use-it-from-your-phone)).
-- **Customize.** Every account, and you as the CEO, can be any of the 12 pets, dressed with 13 accessories (the crown and the tiara are only for the CEO, whatever pet you pick), and each one can have the job title you write ("Reviewer", "My assistant"). The holiday pack adds Santa hats, scarves, lights and a little tree. It is saved in your browser; if you pick nothing, the office looks as before.
-- **Sound, off by default.** Soft chimes when a task starts, ends or fails. The button turns it on and the page remembers it; even then, nothing plays until you first touch the page in that visit.
-- **Fast and light:** no runtime dependencies; each frame takes under 1 ms on a laptop with 30 agents.
+## Meet the pets
+
+![The 12 pets, each with a preview of the holiday hat and scarf.](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
+
+## Platforms
+
+| System | Local web app with Node.js 20+ | `autostart` |
+| --- | --- | --- |
+| **Linux** | Developed and tested on Fedora | Available with `systemd --user` |
+| **macOS** | Should work · not tested yet | Reports that it’s unavailable and makes no changes |
+| **Windows** | Should work · not tested yet | Reports that it’s unavailable and makes no changes |
+
+Pets Office uses POSIX permissions (`0600`) for the saved key on Linux and macOS. On Windows, access depends on the filesystem permissions.
 
 ## Requirements
 - **Node.js 20** or newer (to build it from the source code: 20.19+ or 22.12+).
@@ -54,7 +63,9 @@ After cloning, run `npm run build` once: `npm install` does not build `dist/`. T
 `npm install -g github:Ekzzzzzz/pets-office` does not work with current npm versions: on a global install from git, npm does not install the package's build tools. Use the registry or the steps above.
 </details>
 
-### Options
+<details>
+<summary>Options</summary>
+
 | Option | What it does |
 |---|---|
 | `phone` | Fixed link for your phone through `tailscale serve`, with no key: only your Tailscale login gets in ([below](#use-it-from-your-phone)) |
@@ -70,8 +81,36 @@ After cloning, run `npm run build` once: `npm install` does not build `dist/`. T
 | `--lang <en\|es\|pt-BR\|zh-CN\|it\|ja>` | Language of the terminal and the default for the page |
 | `--once` | Print the office snapshot as JSON and exit |
 
+</details>
+
+## Screenshots
+
+![The office with 30 agents in 6 projects (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+<details>
+<summary>Holiday office in motion</summary>
+
+![The holiday office in motion (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
+</details>
+
+## Features
+- **One department per project.** Each one looks different and tells you its branch, how many pets are working, who is waiting for you and whether something failed.
+- **Behaviors that mean something.** Smoke from the monitor is a failed command; flying papers are a streak of edits; empty mugs show how long the task has taken. Nothing is random (see [What the pets do](#what-the-pets-do)).
+- **A real company floor:** the CEO's office (that's you, the penguin with the crown), a hallway with an elevator, a kitchen, a dining room and a lounge with ping-pong and a charging station that shows each account's quota.
+- **Day and night by your local time.** The sun sets around 18:00 and the lamps and screens light up; the day comes back around 06:00.
+- **Six languages:** English, Español, Português, 中文, Italiano and 日本語. Pick one in the page (it is remembered) or use `--lang`.
+- **From your phone,** over Tailscale: one fixed link with no key, a QR code in the terminal and an icon on your home screen ([tutorial](#use-it-from-your-phone)).
+- **Customize.** Every account, and you as the CEO, can be any of the 12 pets, dressed with 13 accessories (the crown and the tiara are only for the CEO, whatever pet you pick), and each one can have the job title you write ("Reviewer", "My assistant"). The holiday pack adds Santa hats, scarves, lights and a little tree. It is saved in your browser; if you pick nothing, the office looks as before.
+- **Sound, off by default.** Soft chimes when a task starts, ends or fails. The button turns it on and the page remembers it; even then, nothing plays until you first touch the page in that visit.
+- **Fast and light:** no runtime dependencies; each frame takes under 1 ms on a laptop with 30 agents.
+
 ## Use it from your phone
+
 The safe way is [Tailscale](https://tailscale.com): a private network between your devices. Pets Office never listens on `0.0.0.0`. The easy way: one fixed link, no key, an icon on your home screen.
+
+<details>
+<summary>Set up Tailscale, a fixed link and a home-screen icon</summary>
 
 **1. Tailscale** on the computer and on the phone, with the same account. In the admin console → *DNS*, turn on **HTTPS Certificates** (`tailscale serve` needs it).
 
@@ -116,9 +155,11 @@ It starts when you log in.
 ```bash
 pets-office --host "$(tailscale ip -4)"
 ```
-The terminal prints a link with a **key** (`#llave=…`). Without the key the office shows no data (`401`). The key is fixed (saved in `~/.config/pets-office/llave`, readable only by you), so a Safari bookmark keeps working after restarts; `pets-office --rotate` changes it. For a home-screen icon use `phone`: the home-screen app does not share Safari's storage, so it would not have the key. `--allowed-host your-computer.your-tailnet.ts.net` with `tailscale serve --bg 4747` (a key behind HTTPS on port 443) keeps working as before.
+The terminal prints a link with a **key** (`#llave=…`). Without the key the office shows no data (`401`). The key is fixed (saved in `~/.config/pets-office/llave`), so a Safari bookmark keeps working after restarts; `pets-office --rotate` changes it. For a home-screen icon use `phone`: the home-screen app does not share Safari's storage, so it would not have the key. `--allowed-host your-computer.your-tailnet.ts.net` with `tailscale serve --bg 4747` (a key behind HTTPS on port 443) keeps working as before.
 
-<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" alt="The office at 390 px" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" alt="The office at night, on a phone" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" alt="A pet's card after tapping it" width="260">
+</details>
+
+<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" alt="The office on a phone" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" alt="The office at night on a phone" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" alt="A pet’s card after tapping it" width="240">
 
 ## Accounts
 It finds `~/.claude`, `~/.codex`, `~/.gemini` and `$CLAUDE_CONFIG_DIR` on its own. To add another account, use `--account` or `~/.config/pets-office/config.json`:
@@ -127,7 +168,7 @@ It finds `~/.claude`, `~/.codex`, `~/.gemini` and `$CLAUDE_CONFIG_DIR` on its ow
 ```
 Pets (`mascota`): `gato` (kitty), `perro` (puppy), `pinguino` (penguin), `hamster`, `conejo` (bunny), `zorro` (fox), `oso` (bear), `panda`, `mapache` (raccoon), `buho` (owl), `pollito` (chick), `rana` (frog). On the page, **Customize** opens **Pick your characters**, where each account and the CEO can be any of the 12 pets.
 
-## How it knows what each agent is doing
+## How Pets Office reads sessions
 | Program | Reads | States |
 |---|---|---|
 | Claude Code | `<folder>/projects/*/*.jsonl` and `…/<session>/subagents/` | working (using a tool), thinking, waiting for you (end of turn), done, out of quota (`rate_limit` error) |
@@ -150,7 +191,7 @@ Every behavior comes from real session data, never from chance:
 
 ## Privacy
 - Pets Office makes no network requests of its own and has no telemetry. Your sessions only leave this computer if you open it with `pets-office phone` (only for your Tailscale login), `--host` or `--allowed-host` (only for whoever has the key).
-- It only **reads** files (read-only `open`); it never writes to your agents' folders. The only thing it writes is its own key, in `~/.config/pets-office/llave`. With `phone` it asks Tailscale two read-only questions (`tailscale status --json`, `tailscale serve status --json`) and never changes Tailscale.
+- It only **reads** files (read-only `open`); it never writes to your agents' folders. When serving the office, the CLI writes only its own key in `~/.config/pets-office/llave` when needed. The explicit `autostart on/off` commands manage the app’s own systemd user unit. With `phone` it asks Tailscale two read-only questions (`tailscale status --json`, `tailscale serve status --json`) and never changes Tailscale.
 - By default it answers only on `127.0.0.1`, rejects foreign `Host` headers (protection against DNS rebinding) and refuses anything that comes through a proxy (forwarding headers, HTTP/1.0 or `Connection: close`). Opening it to a network always needs `phone`, `--host` or `--allowed-host`. Without them there is no key, so never put it behind a proxy or a tunnel that way: Pets Office spots the usual proxies, but not every one (nor a plain TCP tunnel).
 - In phone mode it trusts the `Tailscale-User-Login` header that `tailscale serve` adds (and removes if a browser sends it), only on `127.0.0.1` and only for your login: everything else gets `403`. On Linux it also checks that the connection was opened by `tailscaled` (root) or by you, so another user of this computer cannot send that header; on macOS and Windows it cannot check that, so there use phone mode only on a computer nobody else logs into. With `--host`, Tailscale headers open nothing.
 - **Hide paths and commands** is only for the screen (screenshots, sharing your screen): with it on, no part of the office shows a proper name. Projects, branches, agents and custom account names become aliases ("Project 1", "Agent 2"), unknown tools become "A tool" or "An MCP tool", unusual model names become `•••`, and commands, paths, requests and messages are hidden. It does not protect any data: the page still receives everything, and anyone with the key sees it all.
@@ -165,7 +206,14 @@ npm run dev:web  # the page with live reload (with the server on port 4747)
 node scripts/demo.mjs /tmp/fake-office && HOME=/tmp/fake-office node dist/cli.js   # a full office with fake data
 node scripts/capturas.mjs --tmp <folder>    # screenshots, the holiday GIF and frame timing in docs/capturas (needs Chrome and ffmpeg)
 ```
+
+`node scripts/capturas-mascotas.mjs` — generate the pet gallery and logo (requires ImageMagick 7 with SVG support and a sans-serif font).
+
 Add `?hora=22:00` to the page URL to see the office at another time of day. To add another program (OpenCode…), see `src/server/adaptadores/tipo.ts`. Code comments are in Spanish; the rules for contributors (people or agents) are in [AGENTS.md](AGENTS.md).
+
+## Languages
+
+**English** · [Español](https://github.com/Ekzzzzzz/pets-office/blob/main/README.es.md) · [Português](https://github.com/Ekzzzzzz/pets-office/blob/main/README.pt-BR.md) · [中文](https://github.com/Ekzzzzzz/pets-office/blob/main/README.zh-CN.md) · [Italiano](https://github.com/Ekzzzzzz/pets-office/blob/main/README.it.md) · [日本語](https://github.com/Ekzzzzzz/pets-office/blob/main/README.ja.md)
 
 ## License
 [MIT](LICENSE)

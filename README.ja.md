@@ -1,28 +1,35 @@
-# 🐾 Pets Office
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/logo.png" alt="" width="96" height="96">
+</p>
+<h1 align="center">Pets Office</h1>
+<p align="center">AI コーディングエージェントがペットになって働く、ピクセルアートのオフィスです。</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office"><img src="https://img.shields.io/npm/v/pets-office?label=npm&amp;color=cb3837" alt="npm"></a>
+  <img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT">
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-417e38" alt="Node.js ≥ 20">
+  <a href="#対応環境"><img src="https://img.shields.io/badge/Linux%20%E3%81%A7%E6%A4%9C%E8%A8%BC%E6%B8%88%E3%81%BF-2765a4" alt="Linux で検証済み"></a>
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/pets-office">npm</a> · <a href="#スクリーンショット">スクリーンショット</a> · <a href="#スマホで使う">スマホで使う</a> · <a href="#言語">言語</a>
+</p>
 
-[English](README.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [中文](README.zh-CN.md) · [Italiano](README.it.md) · **日本語**
-
-> これは[英語版 README](README.md)（正本）の翻訳です。
-
-AI コーディングエージェントがペットになって働く、ピクセルアートのオフィスです。
 Pets Office は **Claude Code**（1 つまたは複数のアカウント）、**Codex CLI**、**Gemini CLI** のセッションを見て、誰が作業中か、考え中か、あなたの返事待ちか、完了したか、利用枠が切れたかを表示します。
-
-![6 プロジェクト・30 エージェントのオフィス（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-![クリスマス仕様のオフィスが動くところ（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
 
 **見るだけ、決して触りません。** フックをインストールせず、設定も変えず、エージェントを起動・停止することもありません。エージェントがもともと書き出すセッションファイルを読むだけです。
 
-## 特長
-- **プロジェクトごとに 1 部署。** 部署ごとに見た目が違い、ブランチ、作業中の数、返事待ち、失敗の有無を表示します。
-- **意味のある動き。** モニターの煙はコマンドの失敗、舞う紙は連続編集、机の空のカップはタスクの経過時間。ランダムな動きはありません。
-- **本物の会社のようなフロア：** CEO 室（王冠をかぶったペンギンがあなた）、エレベーター付きの廊下、キッチン、食堂、卓球台と各アカウントの利用枠を示す充電ステーションのあるラウンジ。
-- **ローカル時刻で昼と夜。** 18:00 ごろ日が沈み、ランプと画面が灯ります。06:00 ごろ朝が戻ります。
-- **6 言語：** English、Español、Português、中文、Italiano、日本語。ページで選べて（記憶されます）、`--lang` でも指定できます。
-- **スマホから、** Tailscale 経由で：キー不要の固定リンク 1 つ、ターミナルに QR コード、ホーム画面にアイコン（[手順](#スマホで使う)）。
-- **カスタマイズ：** アカウントごとに、そして CEO のあなたも、12 匹のペットから自由に選び、13 種類のアクセサリーで着せ替えできます（王冠とティアラは CEO だけのもので、どのペットを選んでも使えます）。役職も自由に書けます（「レビュー係」「わたしのアシスタント」など）。クリスマスセットにはサンタ帽、マフラー、電飾、小さなツリーが入っています。選んだものはブラウザーに保存され、何も選ばなければ今までどおりのオフィスです。
-- **サウンド（開いたときはオフ）：** タスクの開始・完了・失敗のときにやさしい音が鳴ります。ボタンでオンにでき、ページが覚えています。ただし、その訪問でページに一度触れるまでは鳴りません。
-- **速くて軽い：** 実行時の依存ゼロ。30 エージェントでもノート PC で 1 フレーム 1 ms 未満。
+## ペットの紹介
+
+![12 種類のペットと、それぞれにクリスマスの帽子とマフラーを着せた見本です。](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
+
+## 対応環境
+
+| OS | Node.js 20 以上で動くローカル Web アプリ | `autostart` |
+| --- | --- | --- |
+| **Linux** | Fedora で開発・検証済み | `systemd --user` で利用可能 |
+| **macOS** | 動作する見込み（未検証） | 利用できないことを表示し、変更は行いません |
+| **Windows** | 動作する見込み（未検証） | 利用できないことを表示し、変更は行いません |
+
+Linux と macOS では、保存されたキーに POSIX の権限（`0600`）を設定します。Windows では、ファイルシステムのアクセス権に従います。
 
 ## 必要なもの
 - **Node.js 20** 以降（ソースコードからビルドする場合は 20.19+ または 22.12+）。
@@ -56,7 +63,9 @@ npm install -g ./pets-office-*.tgz
 `npm install -g github:Ekzzzzzz/pets-office` は現在の npm では動きません。git からのグローバルインストールでは、npm がパッケージのビルドツールを入れないためです。レジストリか上の手順を使ってください。
 </details>
 
-### オプション
+<details>
+<summary>オプション</summary>
+
 | オプション | 内容 |
 |---|---|
 | `phone` | `tailscale serve` 経由でスマホ用の固定リンク。キーは不要で、入れるのはあなたの Tailscale ログインだけ（[下記](#スマホで使う)） |
@@ -72,8 +81,36 @@ npm install -g ./pets-office-*.tgz
 | `--lang <en\|es\|pt-BR\|zh-CN\|it\|ja>` | ターミナルの言語、ページの既定言語 |
 | `--once` | オフィスのスナップショットを JSON で出力して終了 |
 
+</details>
+
+## スクリーンショット
+
+![6 プロジェクト・30 エージェントのオフィス（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
+
+<details>
+<summary>クリスマス仕様のオフィスのアニメーション</summary>
+
+![クリスマス仕様のオフィスが動くところ（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
+</details>
+
+## 特長
+- **プロジェクトごとに 1 部署。** 部署ごとに見た目が違い、ブランチ、作業中の数、返事待ち、失敗の有無を表示します。
+- **意味のある動き。** モニターの煙はコマンドの失敗、舞う紙は連続編集、机の空のカップはタスクの経過時間。ランダムな動きはありません。
+- **本物の会社のようなフロア：** CEO 室（王冠をかぶったペンギンがあなた）、エレベーター付きの廊下、キッチン、食堂、卓球台と各アカウントの利用枠を示す充電ステーションのあるラウンジ。
+- **ローカル時刻で昼と夜。** 18:00 ごろ日が沈み、ランプと画面が灯ります。06:00 ごろ朝が戻ります。
+- **6 言語：** English、Español、Português、中文、Italiano、日本語。ページで選べて（記憶されます）、`--lang` でも指定できます。
+- **スマホから、** Tailscale 経由で：キー不要の固定リンク 1 つ、ターミナルに QR コード、ホーム画面にアイコン（[手順](#スマホで使う)）。
+- **カスタマイズ：** アカウントごとに、そして CEO のあなたも、12 匹のペットから自由に選び、13 種類のアクセサリーで着せ替えできます（王冠とティアラは CEO だけのもので、どのペットを選んでも使えます）。役職も自由に書けます（「レビュー係」「わたしのアシスタント」など）。クリスマスセットにはサンタ帽、マフラー、電飾、小さなツリーが入っています。選んだものはブラウザーに保存され、何も選ばなければ今までどおりのオフィスです。
+- **サウンド（開いたときはオフ）：** タスクの開始・完了・失敗のときにやさしい音が鳴ります。ボタンでオンにでき、ページが覚えています。ただし、その訪問でページに一度触れるまでは鳴りません。
+- **速くて軽い：** 実行時の依存ゼロ。30 エージェントでもノート PC で 1 フレーム 1 ms 未満。
+
 ## スマホで使う
+
 安全な方法は [Tailscale](https://tailscale.com)（自分のデバイス同士のプライベートネットワーク）です。Pets Office が `0.0.0.0` で待ち受けることはありません。かんたんな方法：固定リンクひとつ、キーなし、ホーム画面にアイコン。
+
+<details>
+<summary>Tailscale、固定リンク、ホーム画面のアイコンを設定する</summary>
 
 **1. Tailscale** をコンピューターとスマホに入れ、同じアカウントでログインします。管理コンソール → *DNS* で **HTTPS Certificates** をオンにします（`tailscale serve` に必要です）。
 
@@ -118,9 +155,11 @@ pets-office autostart off   # オフにして、元の状態に戻す
 ```bash
 pets-office --host "$(tailscale ip -4)"
 ```
-ターミナルに **キー**（`#llave=…`）付きのリンクが表示されます。キーがないとデータは何も表示されません（`401`）。キーは固定です（`~/.config/pets-office/llave` に保存され、あなただけが読めます）。そのため Safari のブックマークは再起動後も使えます。`pets-office --rotate` でキーを変更できます。ホーム画面のアイコンには `phone` を使ってください。ホーム画面のアプリは Safari と保存領域を共有しないので、キーを持てません。`--allowed-host your-computer.your-tailnet.ts.net` と `tailscale serve --bg 4747`（443 番ポートの HTTPS の裏にキー）もそのまま使えます。
+ターミナルに **キー**（`#llave=…`）付きのリンクが表示されます。キーがないとデータは何も表示されません（`401`）。キーは固定です（`~/.config/pets-office/llave` に保存されます）。そのため Safari のブックマークは再起動後も使えます。`pets-office --rotate` でキーを変更できます。ホーム画面のアイコンには `phone` を使ってください。ホーム画面のアプリは Safari と保存領域を共有しないので、キーを持てません。`--allowed-host your-computer.your-tailnet.ts.net` と `tailscale serve --bg 4747`（443 番ポートの HTTPS の裏にキー）もそのまま使えます。
 
-<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
+</details>
+
+<img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" alt="スマホで見るオフィス" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" alt="スマホで見る夜のオフィス" width="240"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" alt="ペットをタップすると出るカード" width="240">
 
 ## アカウント
 `~/.claude`、`~/.codex`、`~/.gemini`、`$CLAUDE_CONFIG_DIR` は自動で見つけます。ほかのアカウントは `--account` か `~/.config/pets-office/config.json` で追加します：
@@ -128,6 +167,14 @@ pets-office --host "$(tailscale ip -4)"
 { "lang": "ja", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
 ペット（`mascota`）：`gato`（ネコ）、`perro`（イヌ）、`pinguino`（ペンギン）、`hamster`（ハムスター）、`conejo`（ウサギ）、`zorro`（キツネ）、`oso`（クマ）、`panda`（パンダ）、`mapache`（アライグマ）、`buho`（フクロウ）、`pollito`（ヒヨコ）、`rana`（カエル）。ページの「カスタマイズ」を押すと「キャラクターを選ぶ」パネルが開き、アカウントも CEO も 12 匹から選べます。
+
+## Pets Office がセッションを読み取る仕組み
+
+| プログラム | 読み取るファイル | 状態 |
+| --- | --- | --- |
+| Claude Code | `<folder>/projects/*/*.jsonl`, `…/<session>/subagents/` | 作業中（ツール使用中）、考え中、返事待ち（ターン終了）、完了、利用枠切れ（`rate_limit` エラー） |
+| Codex CLI | `<folder>/sessions/YYYY/MM/DD/*.jsonl` | 作業中（コマンド実行中）、考え中、完了（`task_complete`）、利用枠切れ（`rate_limits`） |
+| Gemini CLI | `<folder>/tmp/<project>/chats/session-*.jsonl` (と旧形式の `.json`) | 作業中（ツール呼び出し中）、考え中、返事待ち（ターン終了）、完了、利用枠切れ（429 または `RESOURCE_EXHAUSTED` エラー。Gemini は利用枠の割合を記録しません） |
 
 ## ペットの動きの意味
 すべての動きは実際のセッションデータから来ていて、偶然ではありません：
@@ -145,7 +192,7 @@ pets-office --host "$(tailscale ip -4)"
 
 ## プライバシー
 - Pets Office が自分からネットワークに通信することはなく、テレメトリーもありません。セッションの内容がこのコンピューターの外に出るのは `pets-office phone`（あなたの Tailscale ログインだけ）、`--host` か `--allowed-host`（キーを持つ人だけ）で開いたときだけです。
-- ファイルを **読む** だけで（読み取り専用の `open`）、エージェントのフォルダーには決して書き込みません。書き込むのは自分のキー（`~/.config/pets-office/llave`）だけです。`phone` では Tailscale に読み取りのみの問い合わせを 2 つ（`tailscale status --json`、`tailscale serve status --json`）するだけで、Tailscale の設定は決して変えません。
+- ファイルを **読む** だけで（読み取り専用の `open`）、エージェントのフォルダーには決して書き込みません。オフィスを配信する間、CLI が書き込むのは自分のキー（`~/.config/pets-office/llave`）だけです。`autostart on/off` を明示的に実行すると、このアプリの systemd ユーザーユニットを管理します。`phone` では Tailscale に読み取りのみの問い合わせを 2 つ（`tailscale status --json`、`tailscale serve status --json`）するだけで、Tailscale の設定は決して変えません。
 - 既定では `127.0.0.1` でだけ応答し、見知らぬ `Host` ヘッダーを拒否し（DNS リバインディング対策）、プロキシ経由のリクエスト（転送ヘッダー、HTTP/1.0、`Connection: close`）も拒否します。ネットワークに開くには必ず `phone`、`--host`、`--allowed-host` のどれかが必要です。どれもなしではキーがないので、その状態でプロキシやトンネルの後ろに置かないでください（Pets Office はよくあるプロキシは見分けますが、すべてではなく、ただの TCP トンネルも見分けられません）。
 - スマホモードでは、`tailscale serve` が付ける `Tailscale-User-Login` ヘッダー（ブラウザーが送ってきた場合は `tailscale serve` が取り除きます）を信頼します。ただし `127.0.0.1` でだけ、あなたのログインに対してだけで、それ以外はすべて `403` です。Linux では、接続を開いたのが `tailscaled`（root）かあなた自身かも確認するので、このコンピューターのほかのユーザーはこのヘッダーを送れません。macOS と Windows ではこの確認ができないため、ほかの人がログインしないコンピューターでだけスマホモードを使ってください。`--host` では、Tailscale のヘッダーで開くものは何もありません。
 - **パスとコマンドを隠す** は画面のためだけの機能です（スクリーンショット、画面共有）。オンにすると、オフィスのどこにも固有名は表示されません。プロジェクト、ブランチ、エージェント、独自の名前のアカウントは別名（「プロジェクト 1」「エージェント 2」）になり、知らないツールは「ツール」や「MCP ツール」、見慣れないモデル名は `•••` になり、コマンド、パス、依頼、メッセージは隠されます。データは何も守りません。ページはすべてを受け取り続け、キーを持つ人はすべてを見られます。
@@ -160,7 +207,16 @@ npm run dev:web
 node scripts/demo.mjs /tmp/fake-office && HOME=/tmp/fake-office node dist/cli.js
 node scripts/capturas.mjs --tmp <folder>
 ```
+
+`node scripts/capturas-mascotas.mjs` — ペットの一覧画像とロゴを生成（SVG 対応の ImageMagick 7 とサンセリフ書体が必要）.
+
 ページのアドレスに `?hora=22:00` を付けると、別の時刻のオフィスを見られます。ほかのプログラムに対応させるには `src/server/adaptadores/tipo.ts` を参照してください。貢献のルールは [AGENTS.md](AGENTS.md) にあります。
+
+## 言語
+
+[English](https://github.com/Ekzzzzzz/pets-office/blob/main/README.md) · [Español](https://github.com/Ekzzzzzz/pets-office/blob/main/README.es.md) · [Português](https://github.com/Ekzzzzzz/pets-office/blob/main/README.pt-BR.md) · [中文](https://github.com/Ekzzzzzz/pets-office/blob/main/README.zh-CN.md) · [Italiano](https://github.com/Ekzzzzzz/pets-office/blob/main/README.it.md) · **日本語**
+
+> これは[英語版 README](https://github.com/Ekzzzzzz/pets-office/blob/main/README.md)（正本）の翻訳です。
 
 ## ライセンス
 [MIT](LICENSE)
