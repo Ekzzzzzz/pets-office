@@ -1,26 +1,39 @@
-// v4: el panel "Hazla tuya": la mascota y los accesorios de cada cuenta, y el paquete navideño.
-import { useEffect, useRef, useState } from 'react';
+// v4: el panel de personalización: la mascota y los accesorios de cada cuenta, y el paquete navideño.
+// v5: las marcas de siempre están en la lista de accesorios (se quitan y se cambian), y el CEO tiene su pestaña,
+// con los mismos accesorios. v5 (especies): todos (las cuentas y el CEO) eligen entre todas las mascotas.
+// v5 (vitrina): como elegir personaje en un juego. A la izquierda (en el celular, arriba) la lista de personajes;
+// al centro, el elegido en grande con su nombre y su puesto. Es el mismo sprite de la oficina (`aspectoCuenta`,
+// `aspectoCeo` y `sprite`), solo que más grande, y cambia al instante con cada elección (la `key` de la figura
+// cambia con lo puesto, y así el "pop" vuelve a saltar).
+// v5 (puesto): en la vitrina se escribe el puesto de cada personaje; vacío, el de siempre. La corona y la tiara solo
+// aparecen en la lista del CEO.
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import type { CuentaVista } from '../server/tipos';
 import { type Clave, t } from './i18n';
-import { claveDe, elegirMascota, LISTA_ACCESORIOS, NADA, type Personal, ponerAccesorio, ponerNavidad, quitarNavidad } from './personal';
+import { accesoriosDe, aspectoCeo, aspectoCuenta, CLAVE_CEO, claveDe, elegirMascota, limpiarPuesto, MASCOTA_CEO, mascotaPropia, NADA, type Personal, PUESTO_MAX, ponerAccesorio, ponerNavidad, ponerPuesto, quitarNavidad, recortarPuesto } from './personal';
+import { Mini } from './Mini';
 import { rolDe } from './plano';
-import { MASCOTAS, sprite } from './sprites';
+import { MARCAS, marcasDe, MASCOTAS } from './sprites';
 
-/** Una mascota dibujada en chico (con sus accesorios), para los botones del panel. */
-function Mini({ animal, rol, accesorios, tam = 48 }: { animal: string; rol: string; accesorios: readonly string[]; tam?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, tam, tam);
-    ctx.drawImage(sprite(animal, 0, rol, false, 0, accesorios), 0, 0, tam, tam);
-  }, [animal, rol, accesorios.join(','), tam]);
-  return <canvas ref={ref} width={tam} height={tam} className="mini" aria-hidden="true" />;
-}
+const ICONO: Record<string, string> = {
+  audifonosGerente: '🎙️',
+  lentes: '👓',
+  lentesSol: '🕶️',
+  destello: '✨',
+  corona: '👑',
+  tiara: '👸',
+  corbata: '👔',
+  gorroNavidad: '🎅',
+  bufanda: '🧣',
+  sueter: '🎄',
+  gorro: '🧶',
+  audifonos: '🎧',
+  corbatin: '🎀',
+};
 
-const ICONO: Record<string, string> = { gorroNavidad: '🎅', bufanda: '🧣', sueter: '🎄', gorro: '🧶', audifonos: '🎧', corbatin: '🎀' };
+/** El puesto de cada rol, como se lee en la lista y en la vitrina. */
+const PUESTO: Record<string, Clave> = { ceo: 'r_ceo', gerente: 'r_gerente', jefe: 'r_jefe', codex: 'r_codex', gemini: 'r_gemini' };
 
 interface Props {
   /** Las cuentas de verdad (sin elección aplicada): la mascota de siempre sale de aquí. */
@@ -30,33 +43,74 @@ interface Props {
   personal: Personal;
   cambiar: (p: Personal) => void;
   cerrar: () => void;
+  /** v5 (puesto): con "ocultar", los puestos escritos no se ven (pueden llevar un nombre) y el campo no aparece. */
+  ocultar?: boolean;
 }
 
-export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar }: Props) {
-  const [cual, setCual] = useState(() => (cuentas[0] ? claveDe(cuentas[0]) : ''));
+/** Quien se viste: una cuenta o el CEO, con su puesto, cómo se ve ahora y sus marcas de siempre. */
+interface Quien {
+  clave: string;
+  nombre: string;
+  /** El que se lee: el escrito por la persona o, si no hay, el de siempre. */
+  puesto: string;
+  /** v5 (puesto): el de siempre (lo que se ve con el campo vacío) y el escrito. */
+  porDefecto: string;
+  escrito: string;
+  animal: string;
+  tono: number;
+  /** Lo que lleva puesto ahora (sus marcas, menos las quitadas, y lo elegido encima). */
+  lleva: string[];
+  marcas: readonly string[];
+  /** La mascota de siempre (elegirla es volver a ella). */
+  propia: string;
+}
+
+export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar, ocultar = false }: Props) {
+  const [cual, setCual] = useState(() => (cuentas[0] ? claveDe(cuentas[0]) : CLAVE_CEO));
   const panel = useRef<HTMLDivElement>(null);
   const claves = cuentas.map(claveDe);
-  const cuenta = cuentas.find((c) => claveDe(c) === cual) ?? cuentas[0];
 
   useEffect(() => {
     panel.current?.focus();
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && cerrar();
+    // v5 (puesto): el Escape que cancela una conversión del teclado (japonés, chino) no cierra el panel
+    const tecla = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && !e.isComposing && cerrar();
     addEventListener('keydown', tecla);
     return () => removeEventListener('keydown', tecla);
   }, []);
 
+  const ceo = aspectoCeo(personal);
+  const quienes: Quien[] = [
+    ...cuentas.map((c, i) => {
+      const rol = rolDe(c, cuentas);
+      const a = aspectoCuenta(c, cuentas, personal);
+      const porDefecto = Object.hasOwn(PUESTO, rol) ? t(PUESTO[rol]) : rol;
+      const escrito = ocultar ? '' : (personal.cuentas[claveDe(c)]?.puesto ?? '');
+      return { clave: claveDe(c), nombre: nombres?.[i] ?? c.nombre, puesto: escrito || porDefecto, porDefecto, escrito, animal: a.animal, tono: a.tono, lleva: a.accesorios, marcas: marcasDe(rol), propia: mascotaPropia(c) };
+    }),
+    { clave: CLAVE_CEO, nombre: t('tuCeo'), puesto: (!ocultar && ceo.puesto) || t('r_ceo'), porDefecto: t('r_ceo'), escrito: ocultar ? '' : (ceo.puesto ?? ''), animal: ceo.animal, tono: 0, lleva: ceo.accesorios, marcas: MARCAS.ceo, propia: MASCOTA_CEO },
+  ];
+  const quien = quienes.find((q) => q.clave === cual) ?? quienes[0];
+  const actual = quienes.indexOf(quien);
+
   // El botón sigue a la decoración (lucecitas y arbolito): quitarle una bufanda a mano no la deja prendida sin salida.
   const navidad = !!personal.navidad;
-  const eleccion = cuenta ? personal.cuentas[claveDe(cuenta)] : undefined;
-  const mascota = cuenta ? (eleccion?.mascota ?? cuenta.mascota) : '';
-  const puestos = eleccion?.accesorios ?? [];
-  const rol = cuenta ? rolDe(cuenta, cuentas) : 'ninguno';
+
+  // Las flechas pasan de un personaje a otro, como en una lista de pestañas.
+  const lista = useRef<HTMLDivElement>(null);
+  const mover = (e: KeyboardEvent) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -actual, End: quienes.length - 1 - actual }[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    const i = (actual + d + quienes.length) % quienes.length;
+    setCual(quienes[i].clave);
+    (lista.current?.children[i] as HTMLElement | undefined)?.focus();
+  };
 
   return (
     <div className="velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="personal" role="dialog" aria-modal="true" aria-labelledby="titulo-personal" tabIndex={-1} ref={panel}>
         <div className="personal-cabeza">
-          <h2 id="titulo-personal">🎨 {t('personalizar')}</h2>
+          <h2 id="titulo-personal"><Mini animal="gato" tam={24} /> {t('p_titulo')}</h2>
           <button className="cerrar" onClick={cerrar} aria-label={t('p_cerrar')} title={t('p_cerrar')}>✕</button>
         </div>
         <p className="tenue">{t('p_ayuda')}</p>
@@ -69,24 +123,51 @@ export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar }: Pr
           </span>
         </button>
 
-        {!cuenta ? (
-          <p className="tenue">{t('p_sinCuentas')}</p>
-        ) : (
-          <>
-            <div className="pestanas" role="tablist">
-              {cuentas.map((c, i) => (
-                <button key={c.id} role="tab" aria-selected={claveDe(c) === claveDe(cuenta)} className={claveDe(c) === claveDe(cuenta) ? 'pestana activa' : 'pestana'} onClick={() => setCual(claveDe(c))}>
-                  <Mini animal={personal.cuentas[claveDe(c)]?.mascota ?? c.mascota} rol={rolDe(c, cuentas)} accesorios={personal.cuentas[claveDe(c)]?.accesorios ?? []} tam={32} />
-                  {nombres?.[i] ?? c.nombre}
-                </button>
-              ))}
-            </div>
+        {!cuentas.length && <p className="tenue">{t('p_sinCuentas')}</p>}
+        <div className="personal-cuerpo">
+          <div className="quienes" role="tablist" ref={lista} onKeyDown={mover}>
+            {quienes.map((q, i) => (
+              <button key={q.clave} id={`quien-${i}`} role="tab" aria-selected={q === quien} aria-controls="vitrina" tabIndex={q === quien ? 0 : -1} className={q === quien ? 'quien activa' : 'quien'} onClick={() => setCual(q.clave)}>
+                <Mini animal={q.animal} tono={q.tono} accesorios={q.lleva} tam={32} />
+                <span>
+                  <small>{q.puesto}</small>
+                  <b>{q.nombre}</b>
+                </span>
+              </button>
+            ))}
+          </div>
 
+          <div className="vitrina" id="vitrina" role="tabpanel" aria-labelledby={`quien-${actual}`}>
+            <div className="escenario">
+              <span className="figura" key={`${quien.clave}|${quien.animal}|${quien.tono}|${quien.lleva.join(',')}`}>
+                <Mini animal={quien.animal} tono={quien.tono} accesorios={quien.lleva} tam={16} clase="mini grande-pixel" />
+              </span>
+            </div>
+            <div className="vitrina-texto">
+              <small className="vitrina-puesto">{quien.puesto}</small>
+              <b className="vitrina-nombre">{quien.nombre}</b>
+              <span className="tenue">{t(`m_${quien.animal}` as Clave)}</span>
+              {quien.lleva.length > 0 && (
+                <span className="vitrina-lleva">
+                  {quien.lleva.map((a) => (
+                    <span key={a} title={t(`a_${a}` as Clave)}>{ICONO[a]}</span>
+                  ))}
+                </span>
+              )}
+              {ocultar ? (
+                <small className="tenue">{t('p_puestoOculto')}</small>
+              ) : (
+                <CampoPuesto key={quien.clave} escrito={quien.escrito} porDefecto={quien.porDefecto} cambiar={(s) => cambiar(ponerPuesto(personal, quien.clave, s))} />
+              )}
+            </div>
+          </div>
+
+          <div className="personal-opciones">
             <h3>{t('p_mascota')}</h3>
             <div className="opciones">
-              {(MASCOTAS[cuenta.tipo] ?? [cuenta.mascota]).map((m) => (
-                <button key={m} className={m === mascota ? 'opcion activa' : 'opcion'} aria-pressed={m === mascota} onClick={() => cambiar(elegirMascota(personal, claveDe(cuenta), m === cuenta.mascota ? undefined : m))}>
-                  <Mini animal={m} rol={rol} accesorios={puestos} />
+              {MASCOTAS.map((m) => (
+                <button key={m} className={m === quien.animal ? 'opcion activa' : 'opcion'} aria-pressed={m === quien.animal} onClick={() => cambiar(elegirMascota(personal, quien.clave, m === quien.propia ? undefined : m))}>
+                  <Mini animal={m} accesorios={quien.lleva} />
                   <span>{t(`m_${m}` as Clave)}</span>
                 </button>
               ))}
@@ -94,11 +175,11 @@ export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar }: Pr
 
             <h3>{t('p_accesorios')}</h3>
             <div className="opciones">
-              {LISTA_ACCESORIOS.map((a) => {
-                const puesto = puestos.includes(a);
+              {accesoriosDe(quien.clave).map((a) => {
+                const puesto = quien.lleva.includes(a);
                 return (
-                  <button key={a} className={puesto ? 'opcion activa' : 'opcion'} aria-pressed={puesto} onClick={() => cambiar(ponerAccesorio(personal, claveDe(cuenta), a, !puesto))}>
-                    <Mini animal={mascota} rol={rol} accesorios={[a]} />
+                  <button key={a} className={puesto ? 'opcion activa' : 'opcion'} aria-pressed={puesto} onClick={() => cambiar(ponerAccesorio(personal, quien.clave, a, !puesto, quien.marcas))}>
+                    <Mini animal={quien.animal} tono={quien.tono} accesorios={[a]} />
                     <span>
                       {ICONO[a]} {t(`a_${a}` as Clave)}
                     </span>
@@ -106,8 +187,8 @@ export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar }: Pr
                 );
               })}
             </div>
-          </>
-        )}
+          </div>
+        </div>
 
         <div className="personal-pie">
           <button className="enlace" onClick={() => cambiar(NADA)}>{t('p_original')}</button>
@@ -115,5 +196,44 @@ export function Personalizar({ cuentas, nombres, personal, cambiar, cerrar }: Pr
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * v5 (puesto): el campo del puesto. Muestra lo que se escribe (con sus espacios, mientras se escribe) y guarda el
+ * puesto limpio; si lo guardado cambia por otro lado ("Volver al original"), el campo lo sigue.
+ */
+function CampoPuesto({ escrito, porDefecto, cambiar }: { escrito: string; porDefecto: string; cambiar: (s: string) => void }) {
+  const [borrador, setBorrador] = useState(escrito);
+  // con un teclado que compone (japonés, chino), se recorta y se guarda al terminar la palabra, no a la mitad
+  const componiendo = useRef(false);
+  useEffect(() => {
+    if ((limpiarPuesto(borrador) ?? '') !== escrito) setBorrador(escrito);
+  }, [escrito]);
+  const escribir = (texto: string) => {
+    const s = recortarPuesto(texto);
+    setBorrador(s);
+    cambiar(s);
+  };
+  return (
+    <label className="campo-puesto">
+      <span>{t('p_puesto')}</span>
+      <input
+        type="text"
+        value={borrador}
+        placeholder={porDefecto}
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        aria-describedby="puesto-ayuda"
+        onCompositionStart={() => (componiendo.current = true)}
+        onCompositionEnd={(e) => {
+          componiendo.current = false;
+          escribir(e.currentTarget.value);
+        }}
+        onChange={(e) => (componiendo.current ? setBorrador(e.target.value) : escribir(e.target.value))}
+      />
+      <small id="puesto-ayuda" className="tenue">{t('p_puestoAyuda', { n: PUESTO_MAX })}</small>
+    </label>
   );
 }

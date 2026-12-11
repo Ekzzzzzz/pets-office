@@ -19,8 +19,8 @@ Pets Office 会查看你的 **Claude Code**（一个或多个账号）、**Codex
 - **像真正的公司：** CEO 办公室（就是你，戴王冠的企鹅）、带电梯的走廊、厨房、餐厅，以及有乒乓球桌和显示各账号额度的充电站的休息室。
 - **按本地时间昼夜变化。** 18:00 左右日落，台灯和屏幕亮起；06:00 左右天亮。
 - **六种语言：** English、Español、Português、中文、Italiano、日本語。可在页面中选择（会被记住），或使用 `--lang`。
-- **手机也能看，** 通过 Tailscale，并使用每次启动都会更换的密钥。
-- **装扮办公室：** 为每个程序在 4 只宠物中选一只，再配上 6 种配饰。圣诞套装有圣诞帽、围巾、小彩灯和一棵小树。选择保存在你的浏览器里；什么都不选，办公室和以前一样。
+- **手机也能看，** 通过 Tailscale：一个固定链接，无需密钥，终端里显示 QR 码，还能添加到主屏幕（[教程](#在手机上使用)）。
+- **自定义：** 每个账号和作为 CEO 的你都可以从 12 只宠物中任选一只，再配上 13 种配饰（皇冠和小皇冠只属于 CEO，不管 CEO 选哪只宠物），每个角色还可以写上你想要的职位（“审查员”“我的助手”）。圣诞套装有圣诞帽、围巾、小彩灯和一棵小树。选择保存在你的浏览器里；什么都不选，办公室和以前一样。
 - **声音，打开时是关闭的：** 任务开始、结束或失败时有轻柔的提示音。点按钮开启，页面会记住；即便如此，本次访问中在你点按页面之前不会发出任何声音。
 - **快速轻量：** 运行时零依赖；30 个智能体时，笔记本上每帧不到 1 毫秒。
 
@@ -38,7 +38,7 @@ npx pets-office
 ## 安装
 ```bash
 npm install -g pets-office
-pets-office --version   # 1.0.0
+pets-office --version   # 1.2.0
 pets-office --help
 ```
 <details><summary>从源码安装</summary>
@@ -59,8 +59,12 @@ npm install -g ./pets-office-*.tgz
 ### 选项
 | 选项 | 作用 |
 |---|---|
-| `--port, -p <n>` | 端口（4747；被占用时尝试下一个） |
-| `--host <ip>` | **只**在该 IP（例如 Tailscale 的 IP）上监听，每次启动生成新密钥 |
+| `phone` | 通过 `tailscale serve` 给手机一个固定链接，无需密钥：只有你的 Tailscale 登录账号能进入（[见下文](#在手机上使用)） |
+| `--owner <login>` | 手机模式：允许进入的 Tailscale 登录账号（默认：这台电脑的所有者） |
+| `--public-port <n>` | 手机模式：`tailscale serve` 的 HTTPS 端口（4747） |
+| `--port, -p <n>` | 端口（4747；被占用时尝试下一个）。手机模式下为 4748，且只用这一个 |
+| `--host <ip>` | **只**在该 IP（例如 Tailscale 的 IP）上监听，使用固定密钥 |
+| `--rotate` | 更换固定密钥（`~/.config/pets-office/llave`）：旧链接随即失效 |
 | `--allowed-host <name>` | 同时接受这个机器名（用于带 HTTPS 的 `tailscale serve`） |
 | `--account <type:folder[:name]>` | 添加账号，例如 `--account "claude:~/.claude-b:Claude B"`（可重复） |
 | `--config <file>` | 账号配置文件（默认 `~/.config/pets-office/config.json`） |
@@ -69,33 +73,52 @@ npm install -g ./pets-office-*.tgz
 | `--once` | 以 JSON 打印办公室快照后退出 |
 
 ## 在手机上使用
-安全的做法是 [Tailscale](https://tailscale.com)：你的设备之间的私有网络。Pets Office 从不监听 `0.0.0.0`。
+安全的做法是 [Tailscale](https://tailscale.com)：你的设备之间的私有网络。Pets Office 从不监听 `0.0.0.0`。简单的做法：一个固定链接，无需密钥，主屏幕上一个图标。
 
-**1. 在你的 Tailscale IP 上启动**
+**1. Tailscale**：电脑和手机都要安装，并登录同一个账号。在 Tailscale 管理后台 → *DNS* 中开启 **HTTPS Certificates**（`tailscale serve` 需要它）。
+
+**2. 启动手机模式**
 ```bash
-pets-office --host "$(tailscale ip -4)"
+pets-office phone
 ```
-终端会打印一个带 **密钥**（`#llave=…`）的链接，在手机上打开它。没有密钥，办公室不会显示任何数据（`401`）；每次启动密钥都会更换。
+它只监听 `127.0.0.1:4748`，从 Tailscale 读取这台电脑的名称和所有者（只读），并打印你的链接 `https://your-computer.your-tailnet.ts.net:4747/`，附带一个第 4 步要扫描的码。只有你的 Tailscale 登录账号能进入（用 `--owner` 指定别的账号）；其他人都会收到 `403`。链接里不带密钥，所以每次重启后都不变。
 
-**2. （推荐）只允许你的手机访问这个端口。**
-在 Tailscale 管理后台 → *Access controls* 中添加类似规则：
+**3. 只需一次：用 `tailscale serve` 发布。** 第一次运行时，终端会显示这条完全相同的命令。Pets Office 从不替你执行它：
+```bash
+tailscale serve --bg --https=4747 http://127.0.0.1:4748
+tailscale serve status   # 应显示 https://your-computer.your-tailnet.ts.net:4747 → http://127.0.0.1:4748
+```
+`--bg` 让它在重启后依然有效；`tailscale serve --https=4747 off` 可将其移除。⚠️ 配合 `--https` 使用 4747 端口不如 443 常见：请用 `tailscale serve status` 并实际打开链接来确认。如果打不开，改用 `--https=443` 和 `pets-office phone --public-port 443`（这时你的访问规则需要放行 443 端口）。如果你的 Tailscale IP 上的 4747 端口已被别的程序占用（例如旧的 `--host` 办公室），请先把它停掉。
+
+**4. 扫描 QR 码**：用 iPhone 相机扫码，打开链接，然后点 分享 → **添加到主屏幕**。图标会全屏打开办公室，电脑重启后也一样（只要 Pets Office 在运行）。
+
+**（推荐）只允许你的手机访问这个端口。** 在 Tailscale 管理后台 → *Access controls* 中添加类似规则：
 ```json
 { "action": "accept", "src": ["your-phone"], "dst": ["your-computer:4747"] }
 ```
 Tailscale 的默认策略允许所有设备访问所有端口：只有删除或收窄这条默认规则后，上面的规则才真正起到限制作用。
 
-**3. 如果手机一直加载超时，**
+**如果手机一直加载超时，** 你的电脑可能在拦截传入连接（"Shields up"）：
 ```bash
 tailscale debug prefs | grep ShieldsUp
 ```
-你的电脑可能在拦截传入连接（"Shields up"）。如果显示 `true`，用 `sudo tailscale set --shields-up=false` 关闭，并把第 2 步的规则当作门锁。
+如果显示 `true`，用 `sudo tailscale set --shields-up=false` 关闭，并把上面的规则当作门锁。
 
-**4. 可选：用 `tailscale serve` 提供 HTTPS。**
+<details><summary>可选：让它自动启动（systemd 用户服务，Linux）</summary>
+
+默认关闭：在你主动要求之前，不会安装或启动任何东西。装好 Pets Office 后（用 `npm install -g pets-office`，而不是 `npx`），一行命令开启，另一行命令再关闭。`on` 接受与 `phone` 相同的选项（比如 `--owner`）；加上 `--dry-run` 可以先看它会做什么，`autostart status` 只查看。目前仅支持 Linux；在 macOS 和 Windows 上它会说明不支持，并且不会改动任何东西。
 ```bash
-pets-office --allowed-host your-computer.your-tailnet.ts.net
-tailscale serve --bg 4747
+pets-office autostart on    # 开启：随电脑启动，每次登录时运行
+pets-office autostart off   # 关闭，并恢复原样
 ```
-有些手机浏览器会对 `http://` 发出警告。Tailscale 可以用真正的证书通过 HTTPS 提供办公室页面。打开终端打印的 `https://your-computer.your-tailnet.ts.net/#llave=…` 链接即可。`--host` 照常可用。
+登录时它就会启动。
+</details>
+
+**不用 `serve`：`--host` 加固定密钥**
+```bash
+pets-office --host "$(tailscale ip -4)"
+```
+终端会打印一个带 **密钥**（`#llave=…`）的链接。没有密钥，办公室不会显示任何数据（`401`）。密钥是固定的（保存在 `~/.config/pets-office/llave`，只有你能读取），所以 Safari 书签在重启后仍然有效；`pets-office --rotate` 可以更换它。想要主屏幕图标请用 `phone`：主屏幕应用不与 Safari 共享存储，所以拿不到密钥。`--allowed-host your-computer.your-tailnet.ts.net` 配合 `tailscale serve --bg 4747`（443 端口上 HTTPS 后面的密钥）照常可用。
 
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
@@ -104,7 +127,7 @@ tailscale serve --bg 4747
 ```json
 { "lang": "zh-CN", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-宠物（`mascota`）：`gato`（猫）、`perro`（狗）、`pinguino`（企鹅）、`hamster`（仓鼠）、`conejo`（兔）、`zorro`（狐狸）、`oso`（熊）、`panda`（熊猫）、`mapache`（浣熊）、`buho`（猫头鹰）、`pollito`（小鸡）、`rana`（青蛙）。在页面里，「装扮办公室」可以为每个程序在 4 只中选择。
+宠物（`mascota`）：`gato`（猫）、`perro`（狗）、`pinguino`（企鹅）、`hamster`（仓鼠）、`conejo`（兔）、`zorro`（狐狸）、`oso`（熊）、`panda`（熊猫）、`mapache`（浣熊）、`buho`（猫头鹰）、`pollito`（小鸡）、`rana`（青蛙）。在页面上，点击「自定义」打开「选择你的角色」面板，每个账号和 CEO 都可以从 12 只宠物中任选一只。
 
 ## 宠物的动作代表什么
 每个动作都来自真实的会话数据，绝不随机：
@@ -121,11 +144,12 @@ tailscale serve --bg 4747
 |  | **显示器上的小旗子**，颜色对应分支。 | git 分支（同色即同一分支；`main` 为灰色）。 |
 
 ## 隐私
-- Pets Office 不会自行发起网络请求，也没有遥测。只有用 `--host` 或 `--allowed-host` 打开时，你的会话数据才会离开这台电脑，而且只给持有密钥的人。
-- 只 **读取** 文件，从不写入智能体的文件夹。
-- 默认只在 `127.0.0.1` 响应，拒绝陌生的 `Host` 头（防 DNS 重绑定），并拒绝经过代理的请求（带转发头、使用 HTTP/1.0 或 `Connection: close`）。对网络开放必须使用 `--host` 或 `--allowed-host`，并需要密钥。不加这两个选项就没有密钥，所以千万不要这样把它放在代理或隧道后面（Pets Office 能识别常见的代理，但不是全部，也识别不了普通的 TCP 隧道）。
+- Pets Office 不会自行发起网络请求，也没有遥测。只有用 `pets-office phone`（只给你的 Tailscale 登录账号）、`--host` 或 `--allowed-host`（只给持有密钥的人）打开时，你的会话数据才会离开这台电脑。
+- 只 **读取** 文件（只读的 `open`），从不写入智能体的文件夹。它唯一写入的是自己的密钥，位于 `~/.config/pets-office/llave`。使用 `phone` 时，它向 Tailscale 发出两个只读查询（`tailscale status --json`、`tailscale serve status --json`），从不修改 Tailscale。
+- 默认只在 `127.0.0.1` 响应，拒绝陌生的 `Host` 头（防 DNS 重绑定），并拒绝经过代理的请求（带转发头、使用 HTTP/1.0 或 `Connection: close`）。对网络开放必须使用 `phone`、`--host` 或 `--allowed-host`。不加这些选项就没有密钥，所以千万不要这样把它放在代理或隧道后面（Pets Office 能识别常见的代理，但不是全部，也识别不了普通的 TCP 隧道）。
+- 在手机模式下，它信任 `tailscale serve` 添加的 `Tailscale-User-Login` 头（如果浏览器自己发送这个头，`tailscale serve` 会把它去掉），只在 `127.0.0.1` 上、只针对你的登录账号：其他一律收到 `403`。在 Linux 上，它还会检查连接是由 `tailscaled`（root）或你本人发起的，因此这台电脑上的其他用户无法发送这个头；在 macOS 和 Windows 上无法检查这一点，所以在那里只在没有其他人登录的电脑上使用手机模式。使用 `--host` 时，Tailscale 的头不会放行任何请求。
 - **隐藏路径和命令** 只针对屏幕（截图、共享屏幕）：开启后，办公室的任何地方都不会显示专有名称。项目、分支、智能体和自定义名称的账号会换成别名（"项目 1"、"代理 2"），未知的工具显示为"某个工具"或"某个 MCP 工具"，不常见的模型名显示为 `•••`，命令、路径、请求和消息都会被隐藏。它不保护任何数据：页面照样收到全部内容，持有密钥的人能看到一切。
-- 密钥在终端打印的链接里，位于 `#` 之后：浏览器从不发送这一部分，所以它不会留在代理的日志里。页面只为这个地址和端口保存密钥，不用 cookie（cookie 也会被发给同一台电脑上的其他服务）。拿到这个链接（或你的终端日志）的人，在你重启 Pets Office 之前都能打开办公室。
+- 密钥在终端打印的链接里，位于 `#` 之后：浏览器从不发送这一部分，所以它不会留在代理的日志里。页面只为这个地址和端口保存密钥，不用 cookie（cookie 也会被发给同一台电脑上的其他服务）。密钥是固定的：拿到这个链接（或你的终端日志）并能访问该端口的人，在你运行 `pets-office --rotate` 之前都能打开办公室。
 
 ## 开发
 ```bash

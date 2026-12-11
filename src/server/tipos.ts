@@ -62,6 +62,8 @@ export interface CuentaVista {
   carpeta: string;
   /** Lo que eligió la persona en la página (gorro, bufanda…); el servidor nunca lo manda. */
   accesorios?: string[];
+  /** v5: el puesto que escribió la persona en la página ("Revisor"); el servidor nunca lo manda. */
+  puesto?: string;
 }
 
 export interface EstadoOficina {

@@ -99,6 +99,7 @@ export function anonimizar(foto: EstadoOficina, alias: Alias): EstadoOficina {
       carpeta: OCULTO,
       // lo que eligió la persona en la página (gorro, bufanda…): una lista fija, sin nombres propios
       ...(c.accesorios ? { accesorios: c.accesorios.filter((a) => Object.hasOwn(ACCESORIOS, a)) } : {}),
+      // v5 (puesto): el puesto escrito es texto libre (puede llevar un nombre): no pasa
     })),
     agentes: foto.agentes.map(agente),
   };

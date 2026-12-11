@@ -6,21 +6,21 @@
   "equipo": "12 hilos",
   "escritorio_1600": {
     "cuadros": 601,
-    "promedio_ms": 1.04,
-    "p95_ms": 1.5,
-    "max_ms": 2
+    "promedio_ms": 0.99,
+    "p95_ms": 1.4,
+    "max_ms": 2.4
   },
   "escritorio_1600_cpu_4_veces_mas_lenta": {
     "cuadros": 600,
-    "promedio_ms": 3.99,
-    "p95_ms": 5.4,
-    "max_ms": 8
+    "promedio_ms": 3.6,
+    "p95_ms": 4.6,
+    "max_ms": 7.1
   },
   "celular_390": {
     "cuadros": 600,
-    "promedio_ms": 1.08,
-    "p95_ms": 1.6,
-    "max_ms": 2,
+    "promedio_ms": 0.89,
+    "p95_ms": 1,
+    "max_ms": 2.3,
     "lienzo_px": "374×623"
   },
   "toque_en_celular": "abrió la ficha: «Kitty of Claude»"

@@ -5,9 +5,9 @@ import { ahoraLocal, cielo, crepusculo, nocheA, velo } from './luz';
 import { useEffect, useMemo, useRef } from 'react';
 
 import type { Agente, EstadoOficina } from '../server/tipos';
-import { aspecto, camino, hash, type Lugar, memoriaNueva, PASILLO_H, PET, pies, type Plano, plano, type Punto, type Sala, salaDe, sprite as aSprite, trasladar } from './plano';
+import { aspecto, camino, hash, type Lugar, memoriaNueva, PASILLO_H, PET, pies, type Plano, plano, puestoVigilancia, type Punto, type Sala, salaDe, sprite as aSprite, TITULO_SALA_Y, trasladar } from './plano';
 import { type Senales, senales } from './senales';
-import { sprite } from './sprites';
+import { MARCAS, sprite } from './sprites';
 
 /** Ancho del plano en el celular: los departamentos que no caben pasan a otro piso. */
 export const ANCHO_CELULAR = 960;
@@ -96,13 +96,24 @@ interface Props {
   lang?: string;
   /** v4: la oficina vestida de Navidad (lucecitas en las paredes y un arbolito en la sala de estar). */
   navidad?: boolean;
+  /** v5: cómo se ve el CEO (su mascota y sus accesorios); sin elegir nada, el pingüino de siempre. */
+  ceo?: AspectoCeo;
 }
+interface AspectoCeo {
+  animal: string;
+  accesorios: readonly string[];
+  /** v5 (puesto): el puesto que escribió la persona (se lee debajo de "Tú (CEO)"). */
+  puesto?: string;
+}
+/** v5 (puesto): el color del puesto escrito, debajo del nombre (más tenue que el nombre). */
+const COLOR_PUESTO = '#c9b37a';
+const CEO_DE_SIEMPRE: AspectoCeo = { animal: 'pinguino', accesorios: MARCAS.ceo };
 
-export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, lang, navidad = false }: Props) {
+export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, lang, navidad = false, ceo = CEO_DE_SIEMPRE }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const movs = useRef(new Map<string, Mov>());
-  const datos = useRef({ foto, seleccionado, navidad });
-  datos.current = { foto, seleccionado, navidad };
+  const datos = useRef({ foto, seleccionado, navidad, ceo });
+  datos.current = { foto, seleccionado, navidad, ceo };
   const memoria = useRef(memoriaNueva());
   const pl = useMemo(() => plano(foto, memoria.current, angosto ? { anchoMax: ANCHO_CELULAR } : {}), [foto, angosto, lang]);
   const plRef = useRef(pl);
@@ -142,7 +153,7 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
       const inicio = performance.now();
       const dt = Math.min(0.1, (t - antes) / 1000);
       antes = t;
-      const { foto, seleccionado, navidad } = datos.current;
+      const { foto, seleccionado, navidad, ceo } = datos.current;
       const p = plRef.current;
       const ahora = Date.now();
       LETRA = Math.min(2, Math.max(1, 0.62 / esc()));
@@ -277,7 +288,7 @@ export function Oficina({ foto, seleccionado, onSeleccionar, angosto = false, la
         capas.push({ z, f: () => dibujarMascota(ctx, a, sen.get(a.id)!, l, m, t, foto, n, a.id === seleccionado, encima) });
       }
       const mceo = movs.current.get(CEO);
-      if (mceo) capas.push({ z: pies(mceo).y, f: () => dibujarCeo(ctx, p, mceo, t, encima) });
+      if (mceo) capas.push({ z: pies(mceo).y, f: () => dibujarCeo(ctx, p, mceo, t, encima, ceo) });
       capas.sort((a, b) => a.z - b.z).forEach((c) => c.f());
 
       // 4b) la noche: un velo azul sobre la oficina y, encima, la luz de las lámparas y de las pantallas
@@ -394,9 +405,11 @@ function cabe(ctx: CanvasRenderingContext2D, s: string, ancho: number, tam: numb
   ctx.font = font;
   let out = s;
   if (ctx.measureText(s).width > ancho) {
-    let n = s.length;
-    while (n > 1 && ctx.measureText(`${s.slice(0, n)}…`).width > ancho) n--;
-    out = `${s.slice(0, n)}…`;
+    // v5 (puesto): se corta por letras como se ven, así un emoji compuesto (👩‍💻) no queda partido
+    const l = typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(s)].map((x) => x.segment) : Array.from(s);
+    let n = l.length;
+    while (n > 1 && ctx.measureText(`${l.slice(0, n).join('')}…`).width > ancho) n--;
+    out = `${l.slice(0, n).join('')}…`;
   }
   if (recortes.size > 2000) recortes.clear();
   recortes.set(k, out);
@@ -664,8 +677,9 @@ function fondoDespacho(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, A: Retu
   ctx.strokeRect(ax + 1.5, s.y + 237.5, aw - 3, 51);
   ctx.strokeStyle = '#e8c46a';
   ctx.strokeRect(ax + 5.5, s.y + 241.5, aw - 11, 43);
-  sombraDe(ctx, A.estante, s.x + s.w - 74, s.y + 40);
-  pon(ctx, A.estante, s.x + s.w - 74, s.y + 40);
+  const v = puestoVigilancia(s);
+  sombraDe(ctx, A.estante, s.x + s.w - 74, v.ly + 13);
+  pon(ctx, A.estante, s.x + s.w - 74, v.ly + 13);
   const c = p.ceo;
   pon(ctx, A.sillaCeo, c.x + PET / 2 - A.sillaCeo.w / 2, c.y - 12);
   const m = c.mesa!;
@@ -674,7 +688,6 @@ function fondoDespacho(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, A: Retu
   sombraDe(ctx, A.lampara, s.x + s.w - 40, s.y + s.h - 96);
   pon(ctx, A.lampara, s.x + s.w - 40, s.y + s.h - 96);
   // v4: el puesto de "quien vigila todo", sobre el librero: un monitor pegado a la pared y una laptop. Nada más.
-  const v = puestoVigilancia(s);
   r(ctx, K, v.mx - 2, v.my - 2, 32, 24);
   r(ctx, '#2c3040', v.mx, v.my, 28, 20);
   r(ctx, '#555c75', v.mx, v.my, 28, 2);
@@ -682,9 +695,6 @@ function fondoDespacho(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, A: Retu
   r(ctx, '#c8cfe0', v.lx, v.ly, 18, 10); // la tapa abierta
   r(ctx, '#8a93ab', v.lx - 1, v.ly + 10, 20, 3); // el teclado, sobre el librero
 }
-
-/** Dónde va el puesto de vigilancia: el monitor en la pared, arriba del librero, y la laptop sobre el librero. */
-const puestoVigilancia = (s: Sala) => ({ mx: s.x + s.w - 70, my: s.y + 12, lx: s.x + s.w - 34, ly: s.y + 27 });
 
 /** Lo que muestran el monitor (cuatro cámaras) y la laptop del puesto de vigilancia. */
 function vigilancia(ctx: CanvasRenderingContext2D, s: Sala, t: number) {
@@ -878,7 +888,7 @@ function dibujarPasillos(ctx: CanvasRenderingContext2D, p: Plano, foto: EstadoOf
 
 function dibujarSala(ctx: CanvasRenderingContext2D, s: Sala, p: Plano, foto: EstadoOficina, porId: Map<string, Agente>, t: number, ahora: number) {
   if (s.tipo === 'depto') return dibujarDepto(ctx, s, porId, t, ahora);
-  texto(ctx, cabe(ctx, s.nombre, s.w - 36, 13), s.x + 24, s.y + 23, '#f1ece2', 13);
+  texto(ctx, cabe(ctx, s.nombre, s.w - 36, 13), s.x + 24, s.y + TITULO_SALA_Y, '#f1ece2', 13);
   if (s.sub) texto(ctx, cabe(ctx, s.sub, s.w - 36, 10), s.x + 24, s.y + 39, '#9aa3b5', 10);
   if (s.tipo === 'libre') planta(ctx, s.x + 10, s.y + s.h - 56, t + s.x);
   if (s.tipo === 'ceo') {
@@ -1295,10 +1305,10 @@ function taza(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
   if (Math.floor(t / 300) % 2) r(ctx, 'rgba(255,255,255,.5)', x + 3, y - 5, 2, 3);
 }
 
-function dibujarCeo(ctx: CanvasRenderingContext2D, p: Plano, m: Mov, t: number, encima: (() => void)[]) {
+function dibujarCeo(ctx: CanvasRenderingContext2D, p: Plano, m: Mov, t: number, encima: (() => void)[], ceo: AspectoCeo) {
   const camina = m.ruta.length > 0 && m.espera <= 0;
   const dy = camina ? (Math.floor(t / 120) % 2 ? -3 : 0) : Math.floor(t / 900) % 2;
-  ctx.drawImage(sprite('pinguino', 0, 'ceo', false, camina ? 1 + (Math.floor(t / 160) % 2) : 0), m.x, m.y + dy, PET, PET);
+  ctx.drawImage(sprite(ceo.animal, 0, false, camina ? 1 + (Math.floor(t / 160) % 2) : 0, ceo.accesorios), m.x, m.y + dy, PET, PET);
   const enSuMesa = salaDe(p, m) === 'ceo' && !m.ruta.length;
   if ((m.espera > 0 && m.parada === 'cafe') || m.taza > 0 || (salaDe(p, m) === 'cocina' && !m.ruta.length)) taza(ctx, m.x + PET - 10, m.y + 28 + dy, t);
   if (enSuMesa) {
@@ -1319,11 +1329,15 @@ function dibujarCeo(ctx: CanvasRenderingContext2D, p: Plano, m: Mov, t: number, 
       });
     }
   }
-  encima.push(() => texto(ctx, tr('tuCeo'), m.x + PET / 2, m.y + PET + (enSuMesa ? 52 : 12), '#ffd27a', 11, true));
+  encima.push(() => {
+    const y = m.y + PET + (enSuMesa ? 52 : 12);
+    texto(ctx, tr('tuCeo'), m.x + PET / 2, y, '#ffd27a', 11, true);
+    if (ceo.puesto) texto(ctx, cabe(ctx, ceo.puesto, 110, 9), m.x + PET / 2, y + 12 * LETRA, COLOR_PUESTO, 9, true);
+  });
 }
 
 function dibujarMascota(ctx: CanvasRenderingContext2D, a: Agente, s: Senales, l: Lugar, m: Mov, t: number, foto: EstadoOficina, indiceAyudante: number, sel: boolean, encima: (() => void)[]) {
-  const { animal, tono, rol, accesorios } = aspecto(a, foto.cuentas, indiceAyudante);
+  const { animal, tono, accesorios } = aspecto(a, foto.cuentas, indiceAyudante);
   const camina = m.ruta.length > 0 && m.espera <= 0;
   const llego = !m.ruta.length && m.espera <= 0;
   const duerme = a.estado === 'sin_cupo' && llego && l.pose === 'mesa';
@@ -1352,8 +1366,8 @@ function dibujarMascota(ctx: CanvasRenderingContext2D, a: Agente, s: Senales, l:
     ctx.lineWidth = 3;
     ctx.strokeRect(x - 4, y - 4, PET + 8, PET + 8);
   }
-  if (duerme) ctx.drawImage(sprite(animal, tono, rol, true, 0, accesorios), 0, 0, 16, 12, x, y, PET, 36);
-  else ctx.drawImage(sprite(animal, tono, rol, false, camina ? 1 + (Math.floor(t / 160) % 2) : 0, accesorios), x, y, PET, PET);
+  if (duerme) ctx.drawImage(sprite(animal, tono, true, 0, accesorios), 0, 0, 16, 12, x, y, PET, 36);
+  else ctx.drawImage(sprite(animal, tono, false, camina ? 1 + (Math.floor(t / 160) % 2) : 0, accesorios), x, y, PET, PET);
   if ((m.espera > 0 && m.parada === 'cafe') || (m.taza > 0 && !llego)) taza(ctx, x + PET - 10, y + 28, t);
   if (m.espera > 0 && m.parada === 'encargo') {
     r(ctx, '#f1ece2', x + PET - 12, y + 22, 12, 15); // el encargo, en papel
@@ -1446,8 +1460,12 @@ function dibujarMascota(ctx: CanvasRenderingContext2D, a: Agente, s: Senales, l:
       r(ctx, '#9fd3ff', x + 8, y + 12 + g * 12, 3, 4);
     }
     // el nombre, sin pisarse con el de al lado (en el comedor y el sofá están más juntos)
-    const nombre = cabe(ctx, a.apodo ?? (a.padre ? tr('ayudante') : a.cuenta), llego && (l.pose === 'comer' || l.pose === 'sofa' || l.pose === 'celular') ? 54 : 96, 11);
+    const ancho = llego && (l.pose === 'comer' || l.pose === 'sofa' || l.pose === 'celular') ? 54 : 96;
+    const nombre = cabe(ctx, a.apodo ?? (a.padre ? tr('ayudante') : a.cuenta), ancho, 11);
     const debajo = enMesa ? 50 : llego && l.pose === 'comer' ? 52 : 12;
     texto(ctx, nombre, x + PET / 2, y - dy + PET + debajo, sel ? '#ffd27a' : '#e9e3d6', 11, true);
+    // v5 (puesto): el puesto que escribió la persona, más chico, debajo del nombre (los ayudantes no: son "ayudante")
+    const puesto = !a.padre && foto.cuentas.find((c) => c.id === a.cuentaId)?.puesto;
+    if (puesto) texto(ctx, cabe(ctx, puesto, ancho, 9), x + PET / 2, y - dy + PET + debajo + 12 * LETRA, COLOR_PUESTO, 9, true);
   });
 }

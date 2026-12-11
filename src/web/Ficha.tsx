@@ -66,6 +66,7 @@ export function Ficha({ foto, agente: a, ocultar, onSeleccionar }: Props) {
   const s = senales(a, Date.now());
   return (
     <div className="ficha">
+      {cuenta?.puesto && !a.padre && <small className="ficha-puesto">{cuenta.puesto}</small>}
       <h2>{a.apodo ? `${a.apodo} · ` : ''}{quien}</h2>
       <span className={`estado e-${a.estado}`}>{NOMBRE_ESTADO(a.estado)}</span>
       <span className="tenue"> · {hace(a.ultimaActividad)}</span>
@@ -178,7 +179,7 @@ function Resumen({ foto, onSeleccionar }: { foto: EstadoOficina; onSeleccionar: 
             const ags = foto.agentes.filter((a) => a.cuentaId === c.id);
             return (
               <li key={c.id}>
-                <b>{c.nombre}</b> ({ANIMAL(c.mascota) ?? c.mascota}): {t('sesiones', { n: ags.length })}
+                <b>{c.nombre}</b>{c.puesto ? ` · ${c.puesto}` : ''} ({ANIMAL(c.mascota) ?? c.mascota}):{t('sesiones', { n: ags.length })}
                 {ags.filter((a) => a.estado !== 'termino').slice(0, 6).map((a) => (
                   <button key={a.id} className="enlace" onClick={() => onSeleccionar(a.id)}>{a.apodo ?? PROYECTO(a)}</button>
                 ))}

@@ -7,10 +7,12 @@
 // otro piso, cada piso con su pasillo, y una escalera a la derecha une los pasillos.
 import type { Agente, CuentaVista, EstadoOficina } from '../server/tipos';
 import { t as tr } from './i18n.ts';
+import { marcasDe } from './sprites.ts';
 
 export const PET = 48; // 16 px × 3
 export const ARRIBA = 330; // alto de una fila de departamentos
 export const PASILLO_H = 70;
+export const TITULO_SALA_Y = 23;
 const BAJO = 400; // alto del piso de abajo (cocina, comedor, sala)
 const PISO = ARRIBA + PASILLO_H;
 const ANCHO_CEO = 200;
@@ -44,6 +46,12 @@ export interface Sala extends Rect {
   camino: number; // la y del pasillo al que da su puerta
   color: string; // el color del letrero
   agentes?: string[]; // los agentes del proyecto (departamentos), estén donde estén
+}
+
+/** El monitor cuelga debajo del letrero y la laptop va sobre el librero. */
+export function puestoVigilancia(s: Sala) {
+  const my = s.y + TITULO_SALA_Y + 5;
+  return { mx: s.x + s.w - 70, my, lx: s.x + s.w - 34, ly: my + 15 };
 }
 
 export type Pose = 'mesa' | 'sofa' | 'pingpong' | 'comer' | 'celular' | 'parado';
@@ -366,9 +374,12 @@ export function rolDe(c: Pick<CuentaVista, 'id' | 'tipo'>, cuentas: CuentaVista[
   return cuentas.find((x) => x.tipo === 'claude')?.id === c.id ? 'gerente' : 'jefe';
 }
 
-/** Qué mascota, marca y accesorios lleva cada agente (los accesorios los elige la persona en la página). */
+/**
+ * Qué mascota, marca y accesorios lleva cada agente (los accesorios los elige la persona en la página).
+ * v5: la marca es un accesorio más; si la persona no eligió nada para esa cuenta, lleva la de siempre.
+ */
 export function aspecto(a: Agente, cuentas: CuentaVista[], indiceAyudante: number) {
   const c = cuentas.find((x) => x.id === a.cuentaId);
   const rol = rolDe({ id: a.cuentaId, tipo: a.tipo }, cuentas);
-  return { animal: c?.mascota ?? 'gato', tono: a.padre ? 1 + (indiceAyudante % 3) : 0, rol, accesorios: c?.accesorios ?? [] };
+  return { animal: c?.mascota ?? 'gato', tono: a.padre ? 1 + (indiceAyudante % 3) : 0, rol, accesorios: c?.accesorios ?? [...marcasDe(rol)] };
 }

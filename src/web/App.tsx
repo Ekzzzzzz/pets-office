@@ -4,8 +4,10 @@ import type { EstadoOficina } from '../server/tipos';
 import { conectar } from './conexion';
 import { Ficha } from './Ficha';
 import { cambiarIdioma, elegir, type Idioma, IDIOMAS, NOMBRE_IDIOMA, t } from './i18n';
+import { type EstadoMenu, Menu } from './Menu';
+import { Mini } from './Mini';
 import { Oficina } from './Oficina';
-import { aplicar, CLAVE_PERSONAL, leerPersonal, type Personal } from './personal';
+import { aplicar, aspectoCeo, CLAVE_PERSONAL, leerPersonal, type Personal } from './personal';
 import { Personalizar } from './Personalizar';
 import { Alias, anonimizar } from './privado';
 import { CLAVE_SONIDO, eventos, prendidoGuardado, Sonido } from './sonido';
@@ -41,6 +43,9 @@ export function App() {
   // v4: el sonido, apagado al abrir salvo que la persona lo haya prendido antes
   const sonido = useRef(new Sonido(prendidoGuardado(leer(CLAVE_SONIDO))));
   const [conSonido, setConSonido] = useState(sonido.current.prendido);
+  // v5: en el celular los controles viven en un menú lateral (☰)
+  const [menu, setMenu] = useState<EstadoMenu>('cerrado');
+  const botonMenu = useRef<HTMLButtonElement>(null);
   const fotoAntes = useRef<EstadoOficina | null>(null);
   // Con "ocultar", el dibujo, la tele y la ficha ven la foto con alias ("Project 1", "Agent 2"), siempre los mismos.
   const alias = useRef(new Alias());
@@ -48,6 +53,12 @@ export function App() {
     const p = foto && aplicar(foto, personal);
     return p && ocultar ? anonimizar(p, alias.current) : p;
   }, [foto, ocultar, lang, personal]);
+  // v5: el CEO también se viste
+  // v5 (puesto): con "ocultar", el puesto escrito no se ve (puede llevar un nombre), como el de las cuentas en privado.ts
+  const ceo = useMemo(() => {
+    const a = aspectoCeo(personal);
+    return ocultar ? { animal: a.animal, accesorios: a.accesorios } : a;
+  }, [personal, ocultar]);
 
   useEffect(() => {
     if (!foto) return;
@@ -98,6 +109,17 @@ export function App() {
   }, []);
 
   useEffect(() => guardar('pets-office:ocultar', ocultar ? '1' : '0'), [ocultar]);
+  // si la pantalla se ensancha con el menú abierto (girar el celular), el menú se va
+  useEffect(() => {
+    if (!angosto) setMenu('cerrado');
+  }, [angosto]);
+  const cerrarMenu = () => setMenu((m) => (m === 'abierto' ? 'cerrando' : m));
+  const menuCerrado = () => {
+    setMenu('cerrado');
+    // el foco vuelve al ☰, salvo que ya esté en otro lado (el panel de personalización que se abrió desde el menú)
+    const a = document.activeElement;
+    if (!a || a === document.body || !a.isConnected || a.closest('.menu-panel')) botonMenu.current?.focus({ preventScroll: true });
+  };
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -119,39 +141,69 @@ export function App() {
   const avisoLlave = t('llaveCambio');
   if (!vista) return <div className="cargando">{sinLlave ? `🔑 ${avisoLlave}` : t('abriendo')}</div>;
   const agente = vista.agentes.find((a) => a.id === sel);
+  const conMenu = angosto && menu !== 'cerrado';
+  // mientras el menú está abierto, lo de atrás no recibe foco ni toques (el panel es el único diálogo)
+  const atras = angosto && menu === 'abierto';
   return (
-    <div className="app">
-      <header>
-        <h1>🐾 Pets Office</h1>
-        <span className={conectado ? 'punto ok' : 'punto'} title={conectado ? t('enVivo') : t('sinConexion')} />
-        <span className="tenue">{conectado ? t('enVivo') : t('reconectando')} · {t('soloMira')}</span>
-        <button className="boton personalizar" onClick={() => setPanel(true)} aria-haspopup="dialog">
-          🎨 {t('personalizar')}
-        </button>
-        <button className={conSonido ? 'boton sonido prendido' : 'boton sonido'} onClick={alternarSonido} aria-pressed={conSonido} title={conSonido ? t('sonidoApagar') : t('sonidoPrender')} aria-label={conSonido ? t('sonidoApagar') : t('sonidoPrender')}>
-          {conSonido ? '🔊' : '🔇'} <span className="etiqueta-sonido">{t('sonido')}</span>
-        </button>
-        <label className="interruptor">
-          <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} /> {t('ocultar')}
-        </label>
-        <label className="idioma" title={t('idioma')}>
-          🌐{' '}
-          <select aria-label={t('idioma')} value={lang} onChange={(e) => elegirIdioma(e.target.value as Idioma)}>
-            {IDIOMAS.map((i) => (
-              <option key={i} value={i}>{NOMBRE_IDIOMA[i]}</option>
-            ))}
-          </select>
-        </label>
-      </header>
+    <div className={conMenu ? 'app con-menu' : 'app'} data-menu={conMenu ? menu : undefined}>
+      {angosto ? (
+        // v5: en el celular, solo el ☰, el nombre y el punto de conexión; lo demás está en el menú
+        <header className="cabecera-celular" inert={atras}>
+          <button ref={botonMenu} className="boton-menu" onClick={() => setMenu('abierto')} aria-label={t('menuAbrir')} title={t('menuAbrir')} aria-haspopup="dialog" aria-expanded={menu === 'abierto'} aria-controls="menu-panel">
+            <span aria-hidden="true" />
+          </button>
+          <h1>🐾 Pets Office</h1>
+          <span className={conectado ? 'punto ok' : 'punto'} role="img" aria-label={conectado ? t('enVivo') : t('sinConexion')} title={conectado ? t('enVivo') : t('sinConexion')} />
+        </header>
+      ) : (
+        <header>
+          <h1>🐾 Pets Office</h1>
+          <span className={conectado ? 'punto ok' : 'punto'} title={conectado ? t('enVivo') : t('sinConexion')} />
+          <span className="tenue">{conectado ? t('enVivo') : t('reconectando')} · {t('soloMira')}</span>
+          <button className="boton personalizar" onClick={() => setPanel(true)} aria-haspopup="dialog">
+            <Mini animal="gato" tam={20} /> {t('personalizar')}
+          </button>
+          <button className={conSonido ? 'boton sonido prendido' : 'boton sonido'} onClick={alternarSonido} aria-pressed={conSonido} title={conSonido ? t('sonidoApagar') : t('sonidoPrender')} aria-label={conSonido ? t('sonidoApagar') : t('sonidoPrender')}>
+            {conSonido ? '🔊' : '🔇'} <span className="etiqueta-sonido">{t('sonido')}</span>
+          </button>
+          <label className="interruptor">
+            <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} /> {t('ocultar')}
+          </label>
+          <label className="idioma" title={t('idioma')}>
+            🌐{' '}
+            <select aria-label={t('idioma')} value={lang} onChange={(e) => elegirIdioma(e.target.value as Idioma)}>
+              {IDIOMAS.map((i) => (
+                <option key={i} value={i}>{NOMBRE_IDIOMA[i]}</option>
+              ))}
+            </select>
+          </label>
+        </header>
+      )}
       {sinLlave && <p className="alerta aviso-llave">🔑 {avisoLlave} {t('ultimaFoto')}</p>}
-      <main>
-        <Oficina foto={vista} seleccionado={sel} onSeleccionar={seleccionar} angosto={angosto} lang={lang} navidad={!!personal.navidad} />
+      <main inert={atras}>
+        <Oficina foto={vista} seleccionado={sel} onSeleccionar={seleccionar} angosto={angosto} lang={lang} navidad={!!personal.navidad} ceo={ceo} />
         <aside ref={ficha}>
           {agente && <button className="volver" onClick={volver}>{t('volver')}</button>}
           <Ficha foto={vista} agente={agente} ocultar={ocultar} onSeleccionar={seleccionar} />
         </aside>
       </main>
-      {panel && foto && <Personalizar cuentas={foto.cuentas} nombres={vista.cuentas.map((c) => c.nombre)} personal={personal} cambiar={cambiarPersonal} cerrar={() => setPanel(false)} />}
+      {conMenu && (
+        <Menu
+          estado={menu}
+          cerrar={cerrarMenu}
+          cerrado={menuCerrado}
+          conectado={conectado}
+          conSonido={conSonido}
+          alternarSonido={alternarSonido}
+          ocultar={ocultar}
+          setOcultar={setOcultar}
+          navidad={!!personal.navidad}
+          personalizar={() => (setMenu('cerrando'), setPanel(true))}
+          lang={lang}
+          elegirIdioma={elegirIdioma}
+        />
+      )}
+      {panel && foto && <Personalizar cuentas={foto.cuentas} nombres={vista.cuentas.map((c) => c.nombre)} personal={personal} cambiar={cambiarPersonal} cerrar={() => setPanel(false)} ocultar={ocultar} />}
     </div>
   );
 }

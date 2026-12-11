@@ -5,7 +5,7 @@
 // session-*.json viejos (un solo JSON con todos los mensajes). No toca settings.json ni usa hooks.
 import * as path from 'node:path';
 
-import { corto, leerJson, leerJsonl, leerTexto, listar, mtime, obj, str } from '../leer.js';
+import { aparece, corto, leerJson, leerJsonl, leerTexto, listar, mtime, obj, str } from '../leer.js';
 import type { Agente, Estado, Falla, Paso } from '../tipos.js';
 import { DIJO, etiquetaDe } from '../verbos.js';
 import { limpiarTexto } from './claude.js';
@@ -115,10 +115,10 @@ function aplicarParche(mapa: Map<string, Linea>, p: Linea, indices: WeakMap<Line
 /**
  * Arma la conversación a partir de las líneas del archivo. El mismo `id` se repite (se reescribe el mensaje
  * cuando llegan tokens o resultados): gana la última línea y conserva el lugar de la primera.
- * `completo` es verdadero si las líneas son el archivo entero (si no, solo la cola: un `$rewindTo` a un
- * mensaje que no está a la vista no se puede aplicar y se ignora).
+ * Un `$rewindTo` a un mensaje que no está a la vista: si `antesDeLaCola` dice que ese mensaje está antes del tramo
+ * leído (o se leyó el archivo entero), todo lo leído hasta ahí vino después y se descarta; si no, se ignora.
  */
-function reconstruir(lineas: Linea[], meta: Linea, completo: boolean): Linea[] {
+function reconstruir(lineas: Linea[], meta: Linea, antesDeLaCola: (id: string) => boolean): Linea[] {
   const mapa = new Map<string, Linea>();
   const indices = new WeakMap<Linea, Map<unknown, Linea>>();
   for (const l of lineas) {
@@ -133,7 +133,7 @@ function reconstruir(lineas: Linea[], meta: Linea, completo: boolean): Linea[] {
           if (k === id) borrando = true;
           if (borrando) mapa.delete(k);
         }
-      } else if (completo) mapa.clear();
+      } else if (antesDeLaCola(id)) mapa.clear();
     } else if ('$patch' in l) {
       aplicarParche(mapa, obj(l.$patch), indices);
     } else if (typeof l.id === 'string' && typeof l.type === 'string' && TIPOS.has(l.type)) {
@@ -274,6 +274,34 @@ function analizar(msgs: Linea[], primeras: Linea[], esSubagente: boolean, mtimeM
   };
 }
 
+// Lo ya buscado, para no recorrer de nuevo hasta 64 MB en cada foto (cada 2 s): el archivo solo crece, así que lo
+// encontrado sigue ahí y, si no estaba, solo hace falta mirar lo que se agregó. Si el archivo se achicó, se empieza de cero.
+const BUSCADOS = new Map<string, { hasta: number; si: boolean }>();
+const MAX_BUSCADOS = 200;
+
+function estaAntes(archivo: string, ino: number, texto: string, hasta: number): boolean {
+  // con el inodo: otro archivo con el mismo nombre (y quizá el mismo tamaño) no hereda lo buscado
+  const clave = `${archivo}\0${ino}\0${texto}`;
+  const antes = BUSCADOS.get(clave);
+  if (antes && antes.hasta <= hasta && (antes.si || antes.hasta === hasta)) return antes.si;
+  // `hasta` siempre es el principio de una línea: se sigue justo desde ahí
+  const desde = antes && antes.hasta <= hasta ? antes.hasta : 0;
+  // la línea tiene que ser un mensaje con ese id (no una herramienta o una respuesta con el mismo id adentro)
+  const id = JSON.parse(texto.slice('"id":'.length)) as string;
+  const esMensaje = (linea: string) => {
+    try {
+      const l = JSON.parse(linea);
+      return l?.id === id && typeof l.type === 'string' && TIPOS.has(l.type);
+    } catch {
+      return false;
+    }
+  };
+  const si = aparece(archivo, [texto], hasta, undefined, desde, esMensaje);
+  if (BUSCADOS.size >= MAX_BUSCADOS) BUSCADOS.delete(BUSCADOS.keys().next().value!);
+  BUSCADOS.set(clave, { hasta, si });
+  return si;
+}
+
 function aAgente(
   cuenta: CuentaConfig,
   archivo: string,
@@ -284,7 +312,7 @@ function aAgente(
   let lineas: Linea[];
   let primeras: Linea[];
   let mtimeMs: number;
-  let completo = true;
+  let antesDeLaCola = (_id: string) => true; // archivo entero: lo que no está a la vista no está en ninguna parte
   const meta: Linea = {};
   if (archivo.endsWith('.json')) {
     // formato viejo: { sessionId, startTime, …, messages: [...] }
@@ -301,10 +329,14 @@ function aAgente(
     lineas = lec.ultimas;
     primeras = lec.primeras;
     mtimeMs = lec.mtimeMs;
-    completo = lec.primeras[0] === lec.ultimas[0]; // un archivo chico se lee entero: primeras es el principio de ultimas
+    if (lec.desdeCola > 0) {
+      // Solo la cola: el mensaje está antes si su línea aparece en lo que no se leyó (buscando el texto, acotado).
+      // Gemini escribe cada línea con JSON.stringify: el id sale como "id":"…".
+      antesDeLaCola = (id) => estaAntes(archivo, lec.ino, `"id":${JSON.stringify(id)}`, lec.desdeCola);
+    }
     for (const l of primeras) if (typeof l.sessionId === 'string' && l.type === undefined) Object.assign(meta, l);
   }
-  const msgs = reconstruir(lineas, meta, completo);
+  const msgs = reconstruir(lineas, meta, antesDeLaCola);
   const esSub = padreSid !== undefined || meta.kind === 'subagent';
   const r = analizar(msgs, primeras, esSub, mtimeMs, ahora);
   const sid = str(meta.sessionId) ?? path.basename(archivo).replace(/\.jsonl?$/, '');

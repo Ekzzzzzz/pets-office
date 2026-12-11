@@ -442,3 +442,79 @@ test('Gemini: las herramientas de Gemini tienen su etiqueta, su actividad y se v
     assert.equal(etiquetaSegura(h), h, `${h} es una herramienta conocida`);
   }
 });
+
+test('v5: un $rewindTo a un mensaje anterior a la cola leída descarta lo que vino después (y uno a un id que no existe, no)', () => {
+  const h = nuevoHome();
+  const archivo = path.join(h, '.gemini', 'tmp', 'largo', 'chats', nombreArchivo(SID('r')));
+  const relleno = 'x'.repeat(600);
+  const lineas = [meta(SID('r')), user('u1', 'Ordena el proyecto grande', 9), gemini('g-objetivo', 'Primer plan', null, 9)];
+  for (let i = 0; i < 2000; i++) lineas.push(gemini(`r${i}`, `paso descartado ${i} ${relleno}`, null, 8));
+  // en la cola: Gemini rebobina al principio (g-objetivo queda a más de 1 MB, fuera de lo leído) y sigue por otro lado
+  lineas.push({ $rewindTo: 'g-objetivo' });
+  lineas.push(gemini('g-nuevo', 'Otro camino', null, 0));
+  escribir(archivo, lineas);
+  assert.ok(fs.statSync(archivo).size > 1024 * 1024, 'el archivo tiene que ser más grande que cabeza + cola');
+  const a = foto(h).agentes.find((x) => x.id.endsWith(SID('r')));
+  assert.equal(a.ultimoMensaje, 'Otro camino');
+  assert.equal(a.estado, 'esperando');
+  assert.deepEqual(a.pasos.map((p) => p.texto), ['Otro camino'], 'quedó a la vista trabajo descartado');
+  // el caso de siempre: un $rewindTo a un id que no está en ninguna parte del archivo no borra nada (sesión "m")
+  assert.equal(ses('m').pasos.length, 8);
+});
+
+test('v5 (revisión): un $rewindTo cuyo id solo aparece como id de una herramienta (no de un mensaje) no borra nada', () => {
+  const h = nuevoHome();
+  const archivo = path.join(h, '.gemini', 'tmp', 'largo', 'chats', nombreArchivo(SID('s')));
+  const relleno = 'x'.repeat(600);
+  const lineas = [meta(SID('s')), user('u1', 'Ordena el proyecto grande', 9), gemini('g1', 'Leo', [tool('t-fantasma', 'read_file', { file_path: 'a.ts' })], 9)];
+  for (let i = 0; i < 2000; i++) lineas.push(gemini(`s${i}`, `paso ${i} ${relleno}`, null, 8));
+  lineas.push({ $rewindTo: 't-fantasma' });
+  lineas.push(gemini('g-fin', 'Sigo', null, 0));
+  escribir(archivo, lineas);
+  const a = foto(h).agentes.find((x) => x.id.endsWith(SID('s')));
+  assert.equal(a.pasos.length, 8, 'borró la cola por un id que no era de un mensaje');
+});
+
+test('v5: aparece encuentra un texto partido entre dos trozos, respeta desde/hasta y el tope', async () => {
+  const { aparece } = await import(path.join(RAIZ, 'dist', 'leer.js'));
+  const h = nuevoHome();
+  const archivo = path.join(h, 'grande.jsonl');
+  const MB = 1024 * 1024;
+  const aguja = '"id":"g-objetivo"';
+  // la aguja cruza el borde del primer trozo (1 MB)
+  fs.writeFileSync(archivo, Buffer.concat([Buffer.alloc(MB - 5, 'x'), Buffer.from(aguja), Buffer.alloc(MB, 'y')]));
+  assert.equal(aparece(archivo, [aguja], 3 * MB), true);
+  assert.equal(aparece(archivo, [aguja], MB), false, 'pasó de "hasta"');
+  assert.equal(aparece(archivo, [aguja], 3 * MB, undefined, MB + 20), false, 'miró antes de "desde"');
+  assert.equal(aparece(archivo, [aguja], 3 * MB, MB - 10), false, 'pasó del tope');
+  assert.equal(aparece(archivo, ['"id":"otro"'], 3 * MB), false);
+  assert.equal(aparece(path.join(h, 'no-existe'), [aguja], 10), false);
+});
+
+test('v5: solo se abren archivos comunes, sin quedarse esperando (una FIFO puesta en lugar del archivo entre el stat y el open)', { skip: process.platform === 'win32' && 'sin FIFO en Windows' }, () => {
+  const h = nuevoHome();
+  const fifo = path.join(h, 'session-fifo.jsonl');
+  assert.equal(spawnSync('mkfifo', [fifo]).status, 0, 'no se pudo crear la FIFO');
+  // statSync miente (dice "archivo común"), como si el archivo se cambiara por la FIFO justo después de mirarlo
+  const q = JSON.stringify;
+  const guion = [
+    "import fs from 'node:fs';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    'const real = fs.statSync;',
+    `fs.statSync = (p, ...r) => (p === ${q(fifo)} ? { ...real(p, ...r), isFile: () => true, size: 10 } : real(p, ...r));`,
+    'syncBuiltinESMExports();',
+    `const leer = await import(${q(path.join(RAIZ, 'dist', 'leer.js'))});`,
+    `const f = ${q(fifo)};`,
+    "console.log(JSON.stringify([leer.leerJsonl(f), leer.leerJson(f), leer.leerTexto(f), leer.aparece(f, ['x'], 100)]));",
+  ].join('\n');
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', guion], { encoding: 'utf8', timeout: 10_000 });
+  assert.equal(r.error?.code, undefined, 'se quedó esperando al abrir la FIFO');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), [null, null, null, false]);
+  // y la oficina entera tampoco se cuelga con FIFOs en la carpeta de chats y en .project_root
+  const dirProy = path.join(h, '.gemini', 'tmp', 'raro');
+  fs.mkdirSync(path.join(dirProy, 'chats'), { recursive: true });
+  assert.equal(spawnSync('mkfifo', [path.join(dirProy, 'chats', 'session-x.jsonl')]).status, 0);
+  assert.equal(spawnSync('mkfifo', [path.join(dirProy, '.project_root')]).status, 0);
+  foto(h);
+});

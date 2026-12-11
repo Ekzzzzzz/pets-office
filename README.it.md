@@ -19,8 +19,8 @@ Pets Office osserva le tue sessioni di **Claude Code** (uno o più account) , di
 - **Una vera azienda:** l’ufficio del CEO (tu, il pinguino con la corona), un corridoio con ascensore, la cucina, la sala pranzo e un salotto con ping-pong e una stazione di ricarica con la quota di ogni account.
 - **Giorno e notte secondo l’ora locale.** Il sole tramonta verso le 18:00 e si accendono lampade e schermi; il giorno torna verso le 06:00.
 - **Sei lingue:** English, Español, Português, 中文, Italiano e 日本語. Scegline una nella pagina (viene ricordata) o usa `--lang`.
-- **Dal telefono,** tramite Tailscale, con una chiave che cambia a ogni avvio.
-- **Falla tua.** Scegli l’animaletto di ogni programma tra 4 e vestilo con 6 accessori. Il pacchetto natalizio porta cappelli da Babbo Natale, sciarpe, lucine e un alberello. Resta salvato nel browser; se non scegli nulla, l’ufficio è come prima.
+- **Dal telefono,** tramite Tailscale: un solo link fisso e senza chiave, un codice QR nel terminale e un’icona nella schermata Home ([tutorial](#usalo-dal-telefono)).
+- **Personalizza.** Ogni account, e tu come CEO, può essere uno qualsiasi dei 12 animaletti, con 13 accessori (la corona e il diadema sono solo del CEO, qualunque animaletto scelga), e ognuno può avere il ruolo che scrivi tu ("Revisore", "Il mio assistente"). Il pacchetto natalizio porta cappelli da Babbo Natale, sciarpe, lucine e un alberello. Resta salvato nel browser; se non scegli nulla, l’ufficio è come prima.
 - **Suono, spento all’apertura.** Campanelle soffici quando un compito inizia, finisce o fallisce. Il pulsante lo accende e la pagina se lo ricorda; anche così, non suona nulla finché non tocchi la pagina in quella visita.
 - **Veloce e leggero:** nessuna dipendenza a runtime; ogni fotogramma richiede meno di 1 ms su un portatile con 30 agenti.
 
@@ -38,7 +38,7 @@ Poi apri <http://127.0.0.1:4747>. Di base risponde solo su questo computer.
 ## Installazione
 ```bash
 npm install -g pets-office
-pets-office --version   # 1.0.0
+pets-office --version   # 1.2.0
 pets-office --help
 ```
 <details><summary>Dal codice sorgente</summary>
@@ -59,8 +59,12 @@ Dopo aver clonato, esegui `npm run build` una volta: `npm install` non genera `d
 ### Opzioni
 | Opzione | Cosa fa |
 |---|---|
-| `--port, -p <n>` | Porta (4747; se è occupata, prova la successiva) |
-| `--host <ip>` | Ascolta **solo** su quell’IP (per esempio quello di Tailscale), con una chiave nuova a ogni avvio |
+| `phone` | Link fisso per il telefono tramite `tailscale serve`, senza chiave: entra solo il tuo login Tailscale ([più sotto](#usalo-dal-telefono)) |
+| `--owner <login>` | Modalità telefono: il login Tailscale che può entrare (predefinito: il proprietario di questo computer) |
+| `--public-port <n>` | Modalità telefono: la porta HTTPS di `tailscale serve` (4747) |
+| `--port, -p <n>` | Porta (4747; se è occupata, prova la successiva). In modalità telefono, 4748 e sempre quella |
+| `--host <ip>` | Ascolta **solo** su quell’IP (per esempio quello di Tailscale), con una chiave fissa |
+| `--rotate` | Cambia la chiave fissa (`~/.config/pets-office/llave`): i link vecchi smettono di funzionare |
 | `--allowed-host <name>` | Accetta anche questo nome di macchina (per `tailscale serve` con HTTPS) |
 | `--account <type:folder[:name]>` | Aggiunge un account, es. `--account "claude:~/.claude-b:Claude B"` (ripetibile) |
 | `--config <file>` | File degli account (predefinito `~/.config/pets-office/config.json`) |
@@ -69,33 +73,52 @@ Dopo aver clonato, esegui `npm run build` una volta: `npm install` non genera `d
 | `--once` | Stampa l’istantanea dell’ufficio in JSON ed esce |
 
 ## Usalo dal telefono
-Il modo sicuro è [Tailscale](https://tailscale.com): una rete privata tra i tuoi dispositivi. Pets Office non ascolta mai su `0.0.0.0`.
+Il modo sicuro è [Tailscale](https://tailscale.com): una rete privata tra i tuoi dispositivi. Pets Office non ascolta mai su `0.0.0.0`. Il modo facile: un link fisso, senza chiave, e un’icona nella schermata Home.
 
-**1. Avvialo sul tuo IP di Tailscale**
+**1. Tailscale** sul computer e sul telefono, con lo stesso account. Nella console di Tailscale → *DNS*, attiva **HTTPS Certificates** (serve a `tailscale serve`).
+
+**2. Avvia la modalità telefono**
 ```bash
-pets-office --host "$(tailscale ip -4)"
+pets-office phone
 ```
-Il terminale stampa un link con una **chiave** (`#llave=…`). Aprilo sul telefono. Senza la chiave l’ufficio non mostra nessun dato (`401`), e la chiave cambia a ogni avvio.
+Ascolta solo su `127.0.0.1:4748`, legge da Tailscale il nome e il proprietario di questo computer (in sola lettura) e stampa il tuo link, `https://your-computer.your-tailnet.ts.net:4747/`, con un codice da inquadrare al passo 4. Entra solo il tuo login Tailscale (`--owner` ne sceglie un altro); chiunque altro riceve `403`. Il link non contiene la chiave, quindi resta uguale dopo ogni riavvio.
 
-**2. (Consigliato) Consenti solo il tuo telefono, solo questa porta.**
-Nella console di Tailscale → *Access controls*, una regola come questa:
+**3. Una volta sola: pubblicalo con `tailscale serve`.** La prima volta il terminale mostra esattamente questo comando. Pets Office non lo esegue mai al posto tuo:
+```bash
+tailscale serve --bg --https=4747 http://127.0.0.1:4748
+tailscale serve status   # dovrebbe mostrare https://your-computer.your-tailnet.ts.net:4747 → http://127.0.0.1:4748
+```
+`--bg` lo mantiene dopo i riavvii; `tailscale serve --https=4747 off` lo rimuove. ⚠️ La porta 4747 con `--https` è meno comune della 443: verificala con `tailscale serve status` e aprendo il link. Se non si apre, usa `--https=443` e `pets-office phone --public-port 443` (allora la tua regola di accesso deve permettere la porta 443). Se qualcos’altro usa già la porta 4747 sul tuo IP di Tailscale (per esempio un vecchio ufficio con `--host`), fermalo prima.
+
+**4. Inquadra il codice QR** con la fotocamera dell’iPhone, apri il link, poi Condividi → **Aggiungi alla schermata Home**. L’icona apre l’ufficio a schermo intero, anche dopo il riavvio del computer (finché Pets Office è in esecuzione).
+
+**(Consigliato) Consenti solo il tuo telefono, solo questa porta.** Nella console di Tailscale → *Access controls*, una regola come questa:
 ```json
 { "action": "accept", "src": ["your-phone"], "dst": ["your-computer:4747"] }
 ```
 La policy predefinita di Tailscale lascia raggiungere ogni porta da ogni dispositivo: questa regola limita l’accesso solo se rimuovi o restringi quella regola predefinita.
 
-**3. Se il telefono va in timeout,**
+**Se il telefono va in timeout,** il computer potrebbe bloccare le connessioni in entrata ("Shields up"):
 ```bash
 tailscale debug prefs | grep ShieldsUp
 ```
-il computer potrebbe bloccare le connessioni in entrata ("Shields up"). Se dice `true`, disattivalo con `sudo tailscale set --shields-up=false` e tieni la regola del passo 2 come lucchetto.
+Se dice `true`, disattivalo con `sudo tailscale set --shields-up=false` e tieni la regola qui sopra come lucchetto.
 
-**4. Facoltativo: HTTPS con `tailscale serve`.**
+<details><summary>Facoltativo: avvio automatico (servizio utente di systemd, Linux)</summary>
+
+Parte spento: non si installa né si avvia nulla finché non lo chiedi. Con Pets Office installato (`npm install -g pets-office`, non con `npx`), una riga lo accende e un’altra lo spegne. `on` accetta le stesse opzioni di `phone` (come `--owner`); aggiungi `--dry-run` per vedere cosa farebbe, e `autostart status` guarda soltanto. Per ora solo Linux; su macOS e Windows lo dice e non cambia nulla.
 ```bash
-pets-office --allowed-host your-computer.your-tailnet.ts.net
-tailscale serve --bg 4747
+pets-office autostart on    # lo accende: parte con il computer, a ogni accesso
+pets-office autostart off   # lo spegne e lascia tutto com’era
 ```
-Alcuni browser del telefono avvisano per `http://`. Tailscale può servire l’ufficio in HTTPS con un certificato vero. Apri il link `https://your-computer.your-tailnet.ts.net/#llave=…` stampato dal terminale. `--host` continua a funzionare.
+Parte quando accedi.
+</details>
+
+**Senza `serve`: `--host` e una chiave fissa**
+```bash
+pets-office --host "$(tailscale ip -4)"
+```
+Il terminale stampa un link con una **chiave** (`#llave=…`). Senza la chiave l’ufficio non mostra nessun dato (`401`). La chiave è fissa (salvata in `~/.config/pets-office/llave`, leggibile solo da te), quindi un segnalibro di Safari continua a funzionare dopo i riavvii; `pets-office --rotate` la cambia. Per un’icona nella schermata Home usa `phone`: l’app della schermata Home non condivide lo spazio di archiviazione di Safari, quindi non avrebbe la chiave. `--allowed-host your-computer.your-tailnet.ts.net` con `tailscale serve --bg 4747` (una chiave dietro HTTPS sulla porta 443) continua a funzionare.
 
 <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-pantalla.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/luz-noche-390.png" width="260"> <img src="https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/celular-ficha.png" width="260">
 
@@ -104,7 +127,7 @@ Trova da solo `~/.claude`, `~/.codex`, `~/.gemini` e `$CLAUDE_CONFIG_DIR`. Per a
 ```json
 { "lang": "it", "cuentas": [ { "tipo": "claude", "carpeta": "~/.claude-b", "nombre": "Claude B", "mascota": "perro" } ] }
 ```
-Animaletti (`mascota`): `gato` (gatto), `perro` (cane), `pinguino`, `hamster` (criceto), `conejo` (coniglio), `zorro` (volpe), `oso` (orso), `panda`, `mapache` (procione), `buho` (gufo), `pollito` (pulcino), `rana` (rana). Nella pagina, **Falla tua** permette di sceglierne uno tra 4 per ogni programma.
+Animaletti (`mascota`): `gato` (gatto), `perro` (cane), `pinguino`, `hamster` (criceto), `conejo` (coniglio), `zorro` (volpe), `oso` (orso), `panda`, `mapache` (procione), `buho` (gufo), `pollito` (pulcino), `rana` (rana). Nella pagina, **Personalizza** apre il pannello **Scegli i tuoi personaggi**, dove ogni account e il CEO possono essere uno qualsiasi dei 12 animaletti.
 
 ## Cosa fanno gli animaletti
 Ogni comportamento nasce da un dato reale della sessione, mai dal caso:
@@ -121,11 +144,12 @@ Ogni comportamento nasce da un dato reale della sessione, mai dal caso:
 |  | **Una bandierina sul monitor**, del colore del suo branch. | Il branch di git (stesso colore, stesso branch; `main` è grigio). |
 
 ## Privacy
-- Pets Office non fa richieste in rete di sua iniziativa e non ha telemetria. Le tue sessioni escono dal computer solo se lo apri con `--host` o `--allowed-host`, e solo per chi ha la chiave.
-- **Legge** soltanto i file; non scrive mai nelle cartelle dei tuoi agenti.
-- Di base risponde solo su `127.0.0.1`, rifiuta intestazioni `Host` estranee (protezione dal DNS rebinding) e rifiuta ciò che arriva da un proxy (intestazioni di inoltro, HTTP/1.0 o `Connection: close`). Aprirlo a una rete richiede sempre `--host` o `--allowed-host`, e una chiave. Senza di essi non c’è chiave: non metterlo mai così dietro un proxy o un tunnel (Pets Office riconosce i proxy più comuni, ma non tutti, né un semplice tunnel TCP).
+- Pets Office non fa richieste in rete di sua iniziativa e non ha telemetria. Le tue sessioni escono dal computer solo se lo apri con `pets-office phone` (solo per il tuo login Tailscale), `--host` o `--allowed-host` (solo per chi ha la chiave).
+- **Legge** soltanto i file (`open` in sola lettura); non scrive mai nelle cartelle dei tuoi agenti. L’unica cosa che scrive è la sua chiave, in `~/.config/pets-office/llave`. Con `phone` fa a Tailscale due domande in sola lettura (`tailscale status --json`, `tailscale serve status --json`) e non modifica mai Tailscale.
+- Di base risponde solo su `127.0.0.1`, rifiuta intestazioni `Host` estranee (protezione dal DNS rebinding) e rifiuta ciò che arriva da un proxy (intestazioni di inoltro, HTTP/1.0 o `Connection: close`). Aprirlo a una rete richiede sempre `phone`, `--host` o `--allowed-host`. Senza di essi non c’è chiave: non metterlo mai così dietro un proxy o un tunnel (Pets Office riconosce i proxy più comuni, ma non tutti, né un semplice tunnel TCP).
+- In modalità telefono si fida dell’intestazione `Tailscale-User-Login` che aggiunge `tailscale serve` (e che toglie se la manda un browser), solo su `127.0.0.1` e solo per il tuo login: tutto il resto riceve `403`. Su Linux controlla anche che la connessione l’abbia aperta `tailscaled` (root) o tu, quindi un altro utente di questo computer non può inviare quell’intestazione; su macOS e Windows non può controllarlo, quindi lì usa la modalità telefono solo su un computer a cui non accede nessun altro. Con `--host`, le intestazioni di Tailscale non aprono nulla.
 - **Nascondi percorsi e comandi** serve solo per lo schermo (screenshot, condivisione dello schermo): con la casella attiva, nessuna parte dell’ufficio mostra un nome proprio. Progetti, branch, agenti e account con un nome proprio diventano alias ("Progetto 1", "Agente 2"), gli strumenti sconosciuti appaiono come "Uno strumento" o "Uno strumento MCP", i modelli strani come `•••`, e comandi, percorsi, richieste e messaggi vengono nascosti. Non protegge nessun dato: la pagina riceve tutto comunque, e chi ha la chiave vede tutto.
-- La chiave è nel link stampato dal terminale, dopo il `#`: il browser non invia mai quella parte, quindi non finisce nei log di un proxy. La pagina la conserva solo per quell’indirizzo e quella porta, senza cookie (un cookie arriverebbe anche ad altri servizi dello stesso computer). Chi ottiene quel link (o il log del tuo terminale) può aprire l’ufficio finché non riavvii Pets Office.
+- La chiave è nel link stampato dal terminale, dopo il `#`: il browser non invia mai quella parte, quindi non finisce nei log di un proxy. La pagina la conserva solo per quell’indirizzo e quella porta, senza cookie (un cookie arriverebbe anche ad altri servizi dello stesso computer). La chiave è fissa: chi ottiene quel link (o il log del tuo terminale) e raggiunge la porta può aprire l’ufficio finché non esegui `pets-office --rotate`.
 
 ## Sviluppo
 ```bash

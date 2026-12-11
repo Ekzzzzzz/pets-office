@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { camino, memoriaNueva, plano, salaDe, trasladar } from '../src/web/plano.ts';
+import { camino, memoriaNueva, plano, puestoVigilancia, salaDe, TITULO_SALA_Y, trasladar } from '../src/web/plano.ts';
 
 let n = 0;
 const ag = (proyecto, estado, extra = {}) => ({
@@ -18,6 +18,16 @@ test('v2: un departamento por proyecto, y lo que sobra queda libre', () => {
   assert.deepEqual(deptos.sort(), ['blog', 'tienda']);
   assert.ok(p.salas.some((s) => s.tipo === 'libre'));
   for (const t of ['cocina', 'comedor', 'sala']) assert.ok(p.salas.some((s) => s.tipo === t), t);
+});
+
+test('v5: el monitor y la laptop de vigilancia quedan debajo del letrero del CEO', () => {
+  for (const opciones of [{}, { anchoMax: 960 }]) {
+    const ceo = plano(foto([]), memoriaNueva(), opciones).salas.find((s) => s.tipo === 'ceo');
+    const { my, ly } = puestoVigilancia(ceo);
+    const baseDelTitulo = ceo.y + TITULO_SALA_Y;
+    assert.ok(my - 2 > baseDelTitulo + 1, 'el marco del monitor libra la sombra del letrero');
+    assert.ok(ly - 2 > baseDelTitulo + 1, 'el marco de la laptop libra la sombra del letrero');
+  }
 });
 
 test('v2: si llega un proyecto o un agente nuevo, los demás no se cambian de sitio', () => {

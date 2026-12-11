@@ -17,26 +17,61 @@ const OREJAS: Record<string, Capa> = {
   rana: { 3: '...ooo....ooo...', 4: '..owffo..offwo..', 9: '..opfmmmmmmfpo..' },
 };
 const SOL: Capa = { 7: '..kkkkkkkkkkkk..', 8: '..kskk....kskk..' };
-const ACC: Record<string, Capa> = {
-  ninguno: {},
-  ceo: { 1: '......g..g......', 2: '......gggg......', 3: '......gggg......', 12: '.......aa.......', 13: '.......aa.......', 14: '......aaaa......' },
-  gerente: { 3: '.....kkkkkk.....', 4: '...k........k...', 5: '..k..........k..', 6: '.kk..........kk.', 7: '.kk..........kk.', 8: '.k..............', 9: '.k..............', 10: '..aa............' },
-  jefe: { 6: '....kkk..kkk....', 7: '....k.kkkk.k....', 8: '....k.k..k.k....', 9: '....kkk..kkk....', 13: '.....a..........' },
-  codex: SOL,
-  // v4: el de Gemini lleva un destello azul al lado
-  gemini: { 11: '.............a..', 12: '............aaa.', 13: '.............a..' },
-};
+const CORONA: Capa = { 1: '......g..g......', 2: '......gggg......', 3: '......gggg......' };
+// v5 (puesto): la tiara, del CEO como la corona: una banda fina de plata, dos puntas y una piedrita rosa con su brillo.
+// En el pingüino va una fila más arriba: así no le tapa el borde de la cabeza.
+const TIARA: Capa = { 2: '.....V.XP.V.....', 3: '.....VVPPVV.....' };
+const TIARA_PINGUINO: Capa = { 1: '.....V.XP.V.....', 2: '.....VVPPVV.....' };
+// v5: la corbata nueva: el cuello de la camisa, el nudo, la hoja con su brillo, el pisacorbatas dorado y la punta, que
+// cuelga entre los pies (por eso los pies se dibujan antes que los accesorios). El pingüino no tiene cuello: va una fila
+// más arriba y sin cuello blanco (no se vería sobre su pecho).
+const CORBATA: Capa = { 11: '......QTTQ......', 12: '.......ZC.......', 13: '.......YY.......', 14: '.......CC.......', 15: '.......TT.......' };
+const CORBATA_PINGUINO: Capa = { 10: '.......TT.......', 11: '.......ZC.......', 12: '.......YY.......', 13: '.......CC.......', 14: '.......TT.......' };
+const DESTELLO_ARRIBA: Capa = { 1: '.............D..', 2: '............DDD.', 3: '.............D..' };
 
 // v4: los accesorios que elige la persona. Uno por lugar: la cabeza, el cuello y el cuerpo.
-// Cada uno tiene su dibujo para el cuerpo de siempre y para el del hámster (la cabeza es más ancha).
+// Cada uno tiene su dibujo para el cuerpo de siempre y para el del hámster (la cabeza es más ancha),
+// y si hace falta, para el pingüino del CEO (la cabeza más arriba y los ojos más juntos).
 // Los gorros tapan las orejas: lo que hay arriba de la cabeza se borra antes de ponerlos.
+// v5: las marcas de siempre (los audífonos del gerente, los lentes, los lentes de sol, el destello, y la corona y la
+// corbata del CEO) también son accesorios. Las de las mascotas van en lugares propios (orejas, cara, brillo): así se
+// combinan con los de la v4 como antes y lo guardado en la v4 se ve igual. Se dibujan primero, como antes.
 interface Accesorio {
-  lugar: 'cabeza' | 'cuello' | 'cuerpo';
+  lugar: 'cabeza' | 'cuello' | 'cuerpo' | 'orejas' | 'cara' | 'brillo';
   base: Capa;
   hamster: Capa;
+  pinguino?: Capa;
   tapa?: boolean;
 }
 export const ACCESORIOS: Record<string, Accesorio> = {
+  audifonosGerente: {
+    lugar: 'orejas',
+    base: { 3: '.....kkkkkk.....', 4: '...k........k...', 5: '..k..........k..', 6: '.kk..........kk.', 7: '.kk..........kk.', 8: '.k..............', 9: '.k..............', 10: '..MM............' },
+    hamster: { 2: '.....kkkkkk.....', 3: '...k........k...', 4: '..k..........k..', 5: '.k............k.', 6: 'kk............kk', 7: 'kk............kk', 8: 'k...............', 9: 'k...............', 10: '.MM.............' },
+    pinguino: { 2: '.....kkkkkk.....', 3: '...k........k...', 4: '..k..........k..', 5: '.kk..........kk.', 6: '.kk..........kk.', 7: '.k..............', 8: '.k..............', 9: '..MM............' },
+  },
+  lentes: {
+    lugar: 'cara',
+    base: { 6: '....kkk..kkk....', 7: '....k.kkkk.k....', 8: '....k.k..k.k....', 9: '....kkk..kkk....', 13: '.....J..........' },
+    hamster: { 6: '...kkk....kkk...', 7: '...k.kkkkkk.k...', 8: '...k.k....k.k...', 9: '...kkk....kkk...', 13: '....J...........' },
+    pinguino: { 6: '.....kkkkkk.....', 7: '.....k.kk.k.....', 8: '.....kkkkkk.....', 13: '.....J..........' },
+  },
+  lentesSol: {
+    lugar: 'cara',
+    base: SOL,
+    hamster: SOL,
+    pinguino: { 7: '....kkkkkkkk....', 8: '....ksk..ksk....' },
+  },
+  destello: {
+    lugar: 'brillo',
+    base: { 11: '.............D..', 12: '............DDD.', 13: '.............D..' },
+    // el hámster y el pingüino son anchos abajo: el destello va arriba, al lado de la cabeza
+    hamster: DESTELLO_ARRIBA,
+    pinguino: DESTELLO_ARRIBA,
+  },
+  corona: { lugar: 'cabeza', base: CORONA, hamster: CORONA },
+  tiara: { lugar: 'cabeza', base: TIARA, hamster: TIARA, pinguino: TIARA_PINGUINO },
+  corbata: { lugar: 'cuello', base: CORBATA, hamster: CORBATA, pinguino: CORBATA_PINGUINO },
   audifonos: {
     lugar: 'cabeza',
     base: { 2: '.....kkkkkk.....', 3: '....k......k....', 4: '...k........k...', 5: '..k..........k..', 6: '.HH..........HH.', 7: '.HH..........HH.', 8: '.HH..........HH.' },
@@ -82,7 +117,33 @@ const PAL_ACC: Record<string, string> = {
   B: '#d64545', // el corbatín
   N: '#8e2a2a',
   S: '#c0384c', // el suéter
+  // v5: las marcas, con el color que tenían en la v4
+  M: '#d97757', // el micrófono de los audífonos de gerente
+  J: '#e0a33a', // la insignia de los lentes
+  D: '#8fa8ff', // el destello
+  C: '#d64545', // la corbata del CEO
+  T: '#962c3a', // su nudo y su sombra
+  Z: '#ff9a8a', // su brillo
+  Q: '#ffffff', // el cuello de la camisa
+  Y: '#f2c14e', // el pisacorbatas
+  // v5 (puesto): la tiara
+  V: '#c3cde4', // la plata
+  P: '#e2559b', // la piedrita
+  X: '#ffffff', // su brillo
 };
+
+/** v5: la marca de siempre de cada rol (sin elegir nada, cada mascota y el CEO la llevan puesta). */
+export const MARCAS: Record<string, readonly string[]> = {
+  ninguno: [],
+  ceo: ['corona', 'corbata'],
+  gerente: ['audifonosGerente'],
+  jefe: ['lentes'],
+  codex: ['lentesSol'],
+  gemini: ['destello'],
+};
+/** v5 (puesto): lo que solo lleva el CEO. Las cuentas no lo ven en la lista y, si lo tenían guardado, no lo llevan. */
+export const SOLO_CEO: readonly string[] = ['corona', 'tiara'];
+export const marcasDe = (rol: string): readonly string[] => (Object.hasOwn(MARCAS, rol) ? MARCAS[rol] : []);
 type Pal = Record<string, string>;
 const PAL: Record<string, Pal> = {
   gato: { o: '#3a2a22', f: '#f29c4b', b: '#ffe6c7', e: '#2a1a12', n: '#e8707f', p: '#f6a7ae', i: '#f6a7ae' },
@@ -101,7 +162,6 @@ const PAL: Record<string, Pal> = {
 const TONOS: Record<string, Pal[]> = {
   gato: [{}, { o: '#2c3242', f: '#8e9ab3', b: '#dde2ee' }, { o: '#101016', f: '#3a3a50', b: '#5e5e7a', e: '#f2d14e' }, { f: '#f3e3c8', b: '#fff8ec', i: '#5a4030', o: '#4a3828' }],
   perro: [{}, { f: '#8a5a3a', d: '#4a2a16', b: '#e6c8a2' }, { o: '#111116', f: '#4c4c5c', d: '#24242e', b: '#7a7a8c' }, { o: '#5a4a48', f: '#f4f0e8', d: '#d8c4a8', b: '#ffffff' }],
-  pinguino: [{}, { f: '#24242e', p: '#f2c14e' }, { o: '#1e2f4f', f: '#4a7fc1' }, { o: '#3e3a36', f: '#8d8a86', b: '#cfcac3', n: '#6a5a4a' }],
   hamster: [{}, { o: '#6a5a5a', f: '#f2f2f2', b: '#ffffff' }, { o: '#33333f', f: '#a3a3b0', b: '#e6e6ee' }, { o: '#4a2a18', f: '#c9834a', b: '#f6dcc0' }],
   oso: [{}, { o: '#2a1810', f: '#6e4426', d: '#4e2e18' }, { o: '#5a4a48', f: '#f4f0e8', b: '#ffffff', d: '#d8c4a8' }, { f: '#c08a58', d: '#8e5c37' }],
   panda: [{}, { f: '#f0e2cc' }, { m: '#4a4a60', o: '#2a2a3a' }, { f: '#fff4e0', b: '#fffaf0' }],
@@ -110,45 +170,46 @@ const TONOS: Record<string, Pal[]> = {
   pollito: [{}, { o: '#7a6a4a', f: '#f4f0e8', b: '#ffffff' }, { f: '#ffb84a', b: '#ffe0a0' }, { f: '#f2e08a' }],
   rana: [{}, { o: '#1e3a5a', f: '#4fa8d8', b: '#c8e8f8', m: '#2a5a8a', n: '#2a5a8a' }, { o: '#5a3a10', f: '#e8a83a', b: '#f8e0a8', m: '#a86a1a', n: '#a86a1a' }, { f: '#8ad06a' }],
 };
-const ROLEC: Record<string, string> = { ninguno: '#000', ceo: '#d64545', gerente: '#d97757', jefe: '#e0a33a', codex: '#7fd1ff', gemini: '#8fa8ff' };
-
 export const ANIMALES = ['gato', 'perro', 'pinguino', 'hamster', 'conejo', 'zorro', 'oso', 'panda', 'mapache', 'buho', 'pollito', 'rana'];
 
-/** v4: las 4 mascotas que se pueden elegir para cada programa (la primera es la de siempre). */
-export const MASCOTAS: Record<string, string[]> = {
-  claude: ['gato', 'perro', 'conejo', 'zorro'],
-  codex: ['hamster', 'oso', 'panda', 'mapache'],
-  gemini: ['buho', 'pollito', 'rana', 'panda'],
-};
+/**
+ * Las mascotas que se pueden elegir. v4: 4 por programa. v5: todas para todos (cada cuenta y el CEO), en el orden de
+ * `ANIMALES`; la de siempre de cada uno no cambia (la pone el servidor, y el CEO es el pingüino).
+ */
+export const MASCOTAS: readonly string[] = ANIMALES;
 
-/** Los colores de la mascota, píxel por píxel (16×16; '' = vacío), sin pintar: así se prueba sin navegador. */
-export function pixeles(animal: string, tono: number, rol: string, paso = 0, accesorios: readonly string[] = []): string[][] {
+/**
+ * Los colores de la mascota, píxel por píxel (16×16; '' = vacío), sin pintar: así se prueba sin navegador.
+ * v5: la marca de siempre ya no sale del rol: es un accesorio más de la lista (ver `MARCAS`), y se dibujan en orden.
+ */
+export function pixeles(especie: string, tono: number, paso = 0, accesorios: readonly string[] = []): string[][] {
+  // v5 especies: una mascota que no existe (escrita a mano en la configuración, o "constructor") se dibuja como gatito
+  const animal = ANIMALES.includes(especie) ? especie : 'gato';
   const src = animal === 'hamster' ? HAMSTER : animal === 'pinguino' ? PINGUINO : BASE;
   const g = src.map((r) => r.split(''));
   const capa = (o: Capa) => {
     for (const k in o) for (let c = 0; c < 16; c++) if (o[k][c] !== '.') g[+k][c] = o[k][c];
   };
   capa(OREJAS[animal] ?? {});
-  // el pingüino es el CEO ("Tú"): no se viste
-  const puestos = animal === 'pinguino' ? [] : accesorios.filter((a) => Object.hasOwn(ACCESORIOS, a)).map((a) => ACCESORIOS[a]);
-  if (puestos.some((a) => a.tapa)) for (let y = 0; y < 4; y++) g[y].fill('.');
-  if (animal === 'hamster' && rol !== 'jefe') capa(SOL);
-  capa(ACC[rol] ?? {});
-  for (const a of puestos) capa(animal === 'hamster' ? a.hamster : a.base);
   if (paso) g[15] = (paso === 1 ? '...ooo.....ooo..' : '..ooo.....ooo...').split('');
+  // v5 especies: la corbata va encima de todo (con el suéter, queda como un chaleco y no se parte en dos)
+  const lista = accesorios.filter((a) => Object.hasOwn(ACCESORIOS, a));
+  const puestos = [...lista.filter((a) => a !== 'corbata'), ...lista.filter((a) => a === 'corbata')].map((a) => ACCESORIOS[a]);
+  if (puestos.some((a) => a.tapa)) for (let y = 0; y < 4; y++) g[y].fill('.');
+  for (const a of puestos) capa(animal === 'hamster' ? a.hamster : animal === 'pinguino' ? (a.pinguino ?? a.base) : a.base);
   const t = (TONOS[animal] ?? [])[tono % 4] ?? {};
-  const pal: Pal = { k: '#1d1d26', s: '#8fb3ff', g: '#f2c14e', a: ROLEC[rol] ?? '#000', ...PAL_ACC, ...(PAL[animal] ?? PAL.gato), ...t };
+  const pal: Pal = { k: '#1d1d26', s: '#8fb3ff', g: '#f2c14e', ...PAL_ACC, ...(PAL[animal] ?? PAL.gato), ...t };
   return g.map((fila) => fila.map((ch) => (ch === '.' || !pal[ch] ? '' : pal[ch])));
 }
 
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** Devuelve un canvas de 16×16 con la mascota (se escala al dibujar). `paso` 1 o 2: los pies al caminar. */
-export function sprite(animal: string, tono: number, rol: string, gris = false, paso = 0, accesorios: readonly string[] = []): HTMLCanvasElement {
-  const clave = `${animal}|${tono}|${rol}|${gris}|${paso}|${accesorios.join(',')}`;
+export function sprite(animal: string, tono: number, gris = false, paso = 0, accesorios: readonly string[] = []): HTMLCanvasElement {
+  const clave = `${animal}|${tono}|${gris}|${paso}|${accesorios.join(',')}`;
   const hecho = cache.get(clave);
   if (hecho) return hecho;
-  const px = pixeles(animal, tono, rol, paso, accesorios);
+  const px = pixeles(animal, tono, paso, accesorios);
   const cv = document.createElement('canvas');
   cv.width = 16;
   cv.height = 16;

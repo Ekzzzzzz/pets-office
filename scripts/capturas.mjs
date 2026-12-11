@@ -1,7 +1,9 @@
 // Capturas y medición con Chrome sin ventana, por el protocolo de depuración (CDP).
 // (Chrome con --screenshot se cuelga: la página mantiene abierta la conexión de eventos.)
 //
-// Uso: npm run build && node scripts/capturas.mjs [--tmp <carpeta>] [--salida docs/capturas] [--segundos 10]
+// Uso: npm run build && node scripts/capturas.mjs [--tmp <carpeta>] [--salida docs/capturas] [--segundos 10] [--revision <carpeta>]
+// (--revision: además, las capturas de revisión que no van al README: el puesto escrito en la vitrina, la oficina y la
+// ficha, el CEO con tiara, la lista de accesorios de una cuenta y lo guardado en la v4 con corona.)
 //
 // 1. Arma la oficina falsa de scripts/demo.mjs (30 agentes, 6 proyectos) en un HOME temporal.
 // 2. Levanta Pets Office con ese HOME y abre Chrome sin ventana.
@@ -23,6 +25,7 @@ const arg = (k, def) => {
 };
 const SALIDA = path.resolve(arg('--salida', path.join(RAIZ, 'docs', 'capturas')));
 const SEGUNDOS = Number(arg('--segundos', 10));
+const REVISION = arg('--revision') && path.resolve(arg('--revision'));
 // El GIF del README (necesita ffmpeg): cuántos segundos, a cuántos cuadros por segundo y de qué ancho.
 const GIF_SEGUNDOS = Number(arg('--gif-segundos', 6));
 const GIF_FPS = Number(arg('--gif-fps', 10));
@@ -43,13 +46,13 @@ let limpio = false;
 function limpiar() {
   if (limpio) return;
   limpio = true;
-  // Chrome y ffmpeg se lanzan en su propio grupo: se mata el grupo entero, no solo al proceso principal.
+  // Chrome y ffmpeg se lanzan en su propio grupo: se mata el grupo entero, no solo al proceso principal,
+  // también si el principal ya salió (sus hijos pueden seguir vivos en el grupo).
   for (const p of procesos) {
-    if (p.exitCode !== null) continue;
     try {
       process.kill(-p.pid, 'SIGKILL');
     } catch {
-      p.kill('SIGKILL');
+      if (p.exitCode === null) p.kill('SIGKILL');
     }
   }
   for (const d of temporales) fs.rmSync(d, { recursive: true, force: true });
@@ -57,8 +60,7 @@ function limpiar() {
 process.on('exit', limpiar);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130));
 
-// El perfil de Chrome (lo pesado) va a --tmp. El HOME falso (unos KB) va siempre a la carpeta temporal del
-// sistema: su ruta sale en la ficha de las capturas y así no lleva el nombre de nadie.
+// El perfil de Chrome (lo pesado) va a --tmp. El HOME falso (unos KB) va a la carpeta temporal del sistema.
 const BASE = crearTemporal(path.resolve(arg('--tmp', os.tmpdir())), 'pets-office-capturas-');
 const HOME_DEMO = crearTemporal(os.tmpdir(), 'pets-office-demo-');
 
@@ -66,7 +68,12 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 function arrancarOficina(home) {
   return new Promise((ok, mal) => {
-    const p = spawn(process.execPath, [path.join(RAIZ, 'dist', 'cli.js'), '--puerto', '0'], { env: { ...process.env, HOME: home, XDG_CONFIG_HOME: '', CLAUDE_CONFIG_DIR: '' }, detached: true });
+    // La ficha muestra la ruta de la sesión. El HOME relativo muestra solo la carpeta de datos ficticios.
+    const p = spawn(process.execPath, [path.join(RAIZ, 'dist', 'cli.js'), '--puerto', '0'], {
+      cwd: path.dirname(home),
+      env: { ...process.env, HOME: path.basename(home), XDG_CONFIG_HOME: '', CLAUDE_CONFIG_DIR: '' },
+      detached: true,
+    });
     procesos.push(p);
     let s = '';
     p.stdout.on('data', (d) => {
@@ -144,10 +151,11 @@ async function main() {
   await enviar('Runtime.enable');
   const evaluar = async (expr) => (await enviar('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result.value;
   fs.mkdirSync(SALIDA, { recursive: true });
-  const guardar = async (nombre, op = {}) => {
+  if (REVISION) fs.mkdirSync(REVISION, { recursive: true });
+  const guardar = async (nombre, op = {}, carpeta = SALIDA) => {
     const { data } = await enviar('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, ...op });
-    fs.writeFileSync(path.join(SALIDA, nombre), Buffer.from(data, 'base64'));
-    console.log(`  ${path.relative(RAIZ, path.join(SALIDA, nombre))}`);
+    fs.writeFileSync(path.join(carpeta, nombre), Buffer.from(data, 'base64'));
+    console.log(`  ${path.relative(RAIZ, path.join(carpeta, nombre))}`);
   };
   const abrir = async (ancho, alto, celular, hora) => {
     await enviar('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: celular ? 2 : 1, mobile: celular });
@@ -212,6 +220,7 @@ async function main() {
   const mCelular = await medir();
   // tocar una mascota (con el dedo: eventos táctiles) y ver que la ficha la muestra
   const tocado = elegir['comportamiento-error.png'];
+  if (!tocado.fuente.startsWith(path.basename(HOME_DEMO) + path.sep)) throw new Error('la ruta de la ficha debe ser relativa al HOME ficticio');
   const p = await evaluar(`window.__petsOffice.donde(${JSON.stringify(tocado.id)})`);
   const toque = { x: p.x, y: p.y - (await evaluar('scrollY')), radiusX: 8, radiusY: 8 };
   await enviar('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [toque] });
@@ -232,8 +241,8 @@ async function main() {
     await guardar(`luz-${nombre}-1280.png`, { clip: { x: 0, y: 0, width: 1280, height: await altoPagina(), scale: 1 } });
   }
 
-  // --- v4: "Hazla tuya" (el panel, con y sin el paquete navideño), el sonido y el GIF del README ---
-  console.log('Hazla tuya, sonido y GIF:');
+  // --- v4: personalización (el panel, con y sin el paquete navideño), el sonido y el GIF del README ---
+  console.log('Personaliza, sonido y GIF:');
   const clic = (sel) => evaluar(`document.querySelector(${JSON.stringify(sel)}).click()`);
   const rectDe = (sel) => evaluar(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height }; })()`);
   const guardarElemento = async (nombre, sel, escala = 1) => {
@@ -260,19 +269,151 @@ async function main() {
   await guardarElemento('personalizar-navidad.png', '.personal');
   await clic('.personal .listo');
 
-  // el panel en el celular, en los 6 idiomas (nada se sale de lado) y el botón del sonido a la vista
+  // el panel en el celular, en los 6 idiomas (nada se sale de lado), abierto desde el menú con el sonido a la vista
   for (const idioma of ['en', 'es', 'pt-BR', 'zh-CN', 'it', 'ja']) {
     await evaluar(`localStorage.setItem('pets-office:lang', ${JSON.stringify(idioma)})`);
     await abrir(390, 844, true, '20:00');
     if ((await evaluar('document.documentElement.scrollWidth')) > 390) throw new Error(`a 390 px la página se sale de lado en ${idioma}`);
-    if (!(await evaluar('!!document.querySelector(".boton.sonido")'))) throw new Error(`no hay botón de sonido en ${idioma}`);
-    await clic('.personalizar');
+    await clic('.boton-menu');
+    await espera(800);
+    if ((await evaluar('document.querySelector(".menu-item[role=switch]")?.getAttribute("aria-checked")')) !== 'false') throw new Error(`no hay sonido (apagado) en el menú en ${idioma}`);
+    if (idioma === 'en') await guardar('celular-menu.png', { clip: { x: 0, y: 0, width: 390, height: 844, scale: 1 } });
+    await clic('.menu-panel .menu-item');
     await espera(500);
     await sinDesborde(`el panel en ${idioma}`);
-    if (idioma === 'en' || idioma === 'ja') await guardar(`celular-personalizar-${idioma}.png`, { clip: { x: 0, y: 0, width: 390, height: 844, scale: 1 } });
+    if (idioma === 'en' || idioma === 'ja') {
+      // En el celular, la hoja ocupa como máximo el 88 % de la ventana.
+      const contenido = await evaluar('document.querySelector(".personal").scrollHeight');
+      const alto = Math.max(844, Math.ceil((contenido + 2) / 0.88));
+      await enviar('Emulation.setDeviceMetricsOverride', { width: 390, height: alto, deviceScaleFactor: 2, mobile: true });
+      if (await evaluar('document.querySelector(".personal").scrollHeight > document.querySelector(".personal").clientHeight')) {
+        throw new Error(`la captura del panel corta la hoja en ${idioma}`);
+      }
+      await guardar(`celular-personalizar-${idioma}.png`, { clip: { x: 0, y: 0, width: 390, height: alto, scale: 1 } });
+      // v5 (vitrina): el CEO en la vitrina (el último de la tira)
+      if (idioma === 'en') {
+        await evaluar('[...document.querySelectorAll(".quien")].at(-1).click()');
+        await espera(500);
+        await guardar('celular-personalizar-ceo.png', { clip: { x: 0, y: 0, width: 390, height: alto, scale: 1 } });
+        // v5 (especies): el CEO elige entre todas las mascotas; como gatito, sigue con su corona
+        const opciones = await evaluar('document.querySelectorAll(".personal-opciones .opciones")[0].querySelectorAll(".opcion").length');
+        if (opciones !== 12) throw new Error(`el CEO tiene ${opciones} mascotas para elegir (deben ser 12)`);
+      }
+    }
+    // v5 (vitrina): el nombre y el puesto caben en la vitrina, sin salirse ni encimarse con el personaje
+    const vitrina = await evaluar('(() => { const v = document.querySelector(".vitrina"), e = v.querySelector(".escenario").getBoundingClientRect(), x = v.querySelector(".vitrina-texto").getBoundingClientRect(); return { sale: v.scrollWidth > v.clientWidth, encima: x.left < e.right }; })()');
+    if (vitrina.sale || vitrina.encima) throw new Error(`a 390 px la vitrina se sale o se encima en ${idioma}`);
+    // y la tira de personajes: con los 5 de la demo cabe entera, y ningún nombre ni puesto se sale de su tarjeta
+    const tira = await evaluar('(() => { const l = document.querySelector(".quienes"); return { cabe: l.scrollWidth <= l.clientWidth, sale: [...l.querySelectorAll(".quien small, .quien b")].filter((t) => { const r = t.getBoundingClientRect(), c = t.closest(".quien").getBoundingClientRect(); return t.scrollWidth > t.clientWidth + 0.5 || r.left < c.left - 0.5 || r.right > c.right + 0.5; }).map((t) => t.textContent) }; })()');
+    if (!tira.cabe || tira.sale.length) throw new Error(`a 390 px la tira de personajes no cabe en ${idioma} (${tira.sale.join(', ')})`);
     await clic('.personal .listo');
   }
   await evaluar("localStorage.setItem('pets-office:lang', 'en')");
+
+  // v5 (puesto): el puesto escrito en la vitrina y en la oficina, el CEO con tiara y la lista de una cuenta
+  if (REVISION) {
+    const navidad = await evaluar('localStorage.getItem("pets-office:personal")');
+    await evaluar('localStorage.removeItem("pets-office:personal")');
+    const iCodex = foto.cuentas.findIndex((c) => c.tipo === 'codex');
+    const codex = foto.cuentas[iCodex];
+    const agCodex = ags.find((a) => a.cuentaId === codex.id && !a.padre && enMesa(a));
+    if (!agCodex) throw new Error('la oficina falsa no tiene un Codex en su mesa');
+    // la vitrina en el celular, entera (la hoja ocupa a lo más el 88 % de la ventana)
+    const abrirVitrina = async (i) => {
+      await abrir(390, 844, true, '12:00');
+      await clic('.boton-menu');
+      await espera(800);
+      await clic('.menu-panel .menu-item');
+      await espera(500);
+      await evaluar(`document.querySelectorAll(".quien")[${i < 0 ? 'document.querySelectorAll(".quien").length - 1' : i}].click()`);
+      await espera(500);
+    };
+    const fotoVitrina = async (nombre) => {
+      const alto = Math.max(844, Math.ceil((await evaluar('document.querySelector(".personal").scrollHeight') + 2) / 0.88));
+      await enviar('Emulation.setDeviceMetricsOverride', { width: 390, height: alto, deviceScaleFactor: 2, mobile: true });
+      await espera(300);
+      await sinDesborde(nombre);
+      await guardar(nombre, { clip: { x: 0, y: 0, width: 390, height: alto, scale: 1 } }, REVISION);
+    };
+    const escribir = async (texto) => {
+      await evaluar('(() => { const i = document.querySelector(".campo-puesto input"); i.focus(); i.select(); })()');
+      await enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+      await enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+      if (texto) await enviar('Input.insertText', { text: texto });
+      await espera(300);
+    };
+    const leerVitrina = () => evaluar('({ campo: document.querySelector(".campo-puesto input").value, puesto: document.querySelector(".vitrina-puesto").textContent, html: document.querySelector(".vitrina-puesto").children.length, tira: document.querySelector(".quien.activa small").textContent, guardado: JSON.parse(localStorage.getItem("pets-office:personal") || "{}") })');
+
+    // 1. se escribe el puesto de Codex: el HTML se ve como texto, el emoji entero, y lo de más se recorta (16 letras)
+    const escrito = '<b>Revisor</b> 🐹';
+    await abrirVitrina(iCodex);
+    await escribir(`${escrito} y algo más largo`);
+    let v = await leerVitrina();
+    if (v.campo !== escrito || v.puesto !== escrito || v.tira !== escrito || v.html !== 0) throw new Error(`el puesto escrito no se ve tal cual: ${JSON.stringify(v)}`);
+    if (v.guardado.cuentas?.[`codex:${codex.nombre}`]?.puesto !== escrito) throw new Error('el puesto no se guardó');
+    await fotoVitrina('celular-vitrina-puesto.png');
+    // 2. al recargar sigue ahí
+    await abrirVitrina(iCodex);
+    v = await leerVitrina();
+    if (v.campo !== escrito || v.puesto !== escrito) throw new Error('el puesto no siguió al recargar');
+    // 3. la lista de accesorios de una cuenta: sin corona ni tiara (y la del CEO, con las dos)
+    const accesorios = () => evaluar('[...document.querySelectorAll(".personal-opciones .opciones")[1].querySelectorAll(".opcion span")].map((s) => s.textContent)');
+    const deCuenta = await accesorios();
+    if (deCuenta.length !== 11 || deCuenta.some((a) => /Crown|Tiara/.test(a))) throw new Error(`la cuenta ve la corona o la tiara: ${deCuenta.join(', ')}`);
+    await fotoVitrina('celular-accesorios-cuenta.png');
+    await clic('.personal .listo');
+    // 4. en la oficina: debajo del nombre (escritorio y celular, de cerca) y en la ficha
+    const deCercaDe = async (id, nombre, ancho = 220, alto = 170) => {
+      const c = await evaluar(`window.__petsOffice.donde(${JSON.stringify(id)})`);
+      await guardar(nombre, { clip: { x: Math.max(0, c.x - ancho / 2), y: Math.max(0, c.y - 70), width: ancho, height: alto, scale: 3 } }, REVISION);
+    };
+    await abrir(390, 844, true, '12:00');
+    await deCercaDe(agCodex.id, 'celular-oficina-puesto.png', 200, 160);
+    await abrir(1600, 1000, false, '12:00');
+    await deCercaDe(agCodex.id, 'oficina-puesto.png');
+    const c = await evaluar(`window.__petsOffice.donde(${JSON.stringify(agCodex.id)})`);
+    for (const type of ['mousePressed', 'mouseReleased']) await enviar('Input.dispatchMouseEvent', { type, x: c.x, y: c.y - (await evaluar('scrollY')), button: 'left', clickCount: 1 });
+    await espera(800);
+    const enFicha = await evaluar('document.querySelector(".ficha-puesto")?.textContent');
+    if (enFicha !== escrito) throw new Error(`la ficha no muestra el puesto (${enFicha})`);
+    const ficha = await rectDe('.ficha');
+    await guardar('ficha-puesto.png', { clip: { x: ficha.x, y: ficha.y, width: ficha.w, height: Math.min(ficha.h, 400), scale: 1 } }, REVISION);
+    // 5. vacío, vuelve el de siempre
+    await abrirVitrina(iCodex);
+    await escribir('');
+    v = await leerVitrina();
+    if (v.campo !== '' || v.puesto !== 'Codex' || v.guardado.cuentas?.[`codex:${codex.nombre}`]?.puesto) throw new Error(`vaciar el puesto no vuelve al de siempre: ${JSON.stringify(v)}`);
+    await escribir(escrito);
+    // 6. el CEO con tiara y su puesto, en la vitrina (con su lista: 13 accesorios) y caminando por la oficina
+    await abrirVitrina(-1);
+    const delCeo = await accesorios();
+    if (delCeo.length !== 13) throw new Error(`el CEO tiene ${delCeo.length} accesorios (deben ser 13)`);
+    await evaluar('[...document.querySelectorAll(".personal-opciones .opciones")[1].querySelectorAll(".opcion")].find((b) => /Tiara/.test(b.textContent)).click()');
+    await espera(300);
+    await escribir('Jefa suprema');
+    await fotoVitrina('celular-vitrina-ceo-tiara.png');
+    await clic('.personal .listo');
+    // en su mesa, el escritorio le tapa el cuerpo: se espera (hasta 90 s) a que salga a caminar
+    await abrir(1600, 1000, false, '12:00');
+    let ceo = await evaluar('window.__petsOffice.donde("__ceo")');
+    const enSuMesa = ceo;
+    for (let i = 0; i < 180 && Math.hypot(ceo.x - enSuMesa.x, ceo.y - enSuMesa.y) < 60; i++) {
+      await espera(500);
+      ceo = await evaluar('window.__petsOffice.donde("__ceo")');
+    }
+    await guardar('oficina-ceo-tiara.png', { clip: { x: Math.max(0, ceo.x - 110), y: Math.max(0, ceo.y - 90), width: 220, height: 170, scale: 3 } }, REVISION);
+    // 7. el escritorio entero con los puestos escritos
+    await guardar('escritorio-puesto.png', { clip: { x: 0, y: 0, width: 1600, height: await altoPagina(), scale: 1 } }, REVISION);
+    // 8. lo guardado en la v4 con la corona en una cuenta: deja de verse, lo demás queda
+    const claude = foto.cuentas.find((x) => x.tipo === 'claude');
+    await evaluar(`localStorage.setItem("pets-office:personal", ${JSON.stringify(JSON.stringify({ cuentas: { [`claude:${claude.nombre}`]: { mascota: 'zorro', accesorios: ['corona', 'bufanda'] } } }))})`);
+    await abrirVitrina(foto.cuentas.indexOf(claude));
+    const lleva = await evaluar('document.querySelector(".vitrina-lleva")?.textContent ?? ""');
+    if (lleva.includes('👑') || !lleva.includes('🧣')) throw new Error(`lo guardado en la v4 con corona se ve mal: ${lleva}`);
+    await fotoVitrina('celular-vitrina-v4-corona.png');
+    await clic('.personal .listo');
+    await evaluar(`localStorage.setItem("pets-office:personal", ${JSON.stringify(navidad ?? '')})`);
+  }
 
   // la oficina navideña (el paquete quedó puesto arriba y se recuerda al recargar) y el GIF: unos segundos en movimiento,
   // cuadro a cuadro por el protocolo de depuración

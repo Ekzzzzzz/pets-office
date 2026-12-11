@@ -350,3 +350,315 @@ test('v1.1: sin --host no hay llave y sigue solo en este equipo', async () => {
     p.kill();
   }
 });
+
+// ---------- v5: el modo celular (tailscale serve + identidad del dueño) y la llave fija ----------
+
+const DUENO = 'dueno@example.com';
+const NOMBRE = 'mi-pc.mi-red.ts.net';
+
+/**
+ * Un `tailscale` falso en el PATH: responde `status --json` y `serve status --json` con lo que se le dé y anota
+ * con qué lo llamaron. Así las pruebas nunca tocan el Tailscale de verdad y se ve que la oficina solo lo lee.
+ */
+function tailscaleFalso({ status = {}, serve = {} } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-office-ts-'));
+  fs.writeFileSync(path.join(dir, 'status.json'), JSON.stringify(status));
+  fs.writeFileSync(path.join(dir, 'serve.json'), JSON.stringify(serve));
+  const guion = `#!/bin/sh\necho "$@" >> "${dir}/llamadas"\nif [ "$1" = status ]; then cat "${dir}/status.json"; elif [ "$1" = serve ]; then cat "${dir}/serve.json"; else exit 3; fi\n`;
+  fs.writeFileSync(path.join(dir, 'tailscale'), guion, { mode: 0o755 });
+  return { dir, llamadas: () => fs.readFileSync(path.join(dir, 'llamadas'), 'utf8').trim().split('\n') };
+}
+
+/** Arranca el modo celular y espera hasta "Ctrl+C"; devuelve el puerto local y lo que dijo. */
+function arrancarCelular(args, { path: ruta = process.env.PATH } = {}) {
+  return new Promise((ok, mal) => {
+    const p = spawn(process.execPath, [CLI, 'phone', '--port', '0', '--lang', 'en', ...args], { env: { ...env(), PATH: ruta } });
+    let salida = '';
+    p.stdout.on('data', (d) => {
+      salida += d;
+      if (/Ctrl\+C/.test(salida)) ok({ p, salida, puerto: Number(salida.match(/127\.0\.0\.1:(\d+)/)[1]) });
+    });
+    p.on('exit', (c) => mal(new Error(`salió con ${c}: ${salida}`)));
+  });
+}
+
+const comoServe = (login, extra = {}) => ({ 'X-Forwarded-For': '100.101.102.103', 'X-Forwarded-Proto': 'https', 'Tailscale-User-Login': login, 'Tailscale-User-Name': 'Dueño', ...extra });
+
+test('v5 celular: entra sin llave solo el dueño, por `tailscale serve`; todo lo demás recibe 403', async () => {
+  const ts = tailscaleFalso();
+  const { p, puerto, salida } = await arrancarCelular(['--owner', DUENO, '--allowed-host', NOMBRE], { path: `${ts.dir}:${process.env.PATH}` });
+  const host = `${NOMBRE}:4747`;
+  try {
+    // el dueño, con el Host que manda serve --https=4747 (y también en el 443): ve la página, los datos y el manifest
+    for (const ruta of ['/api/estado', '/api/eventos', '/', '/manifest.webmanifest', '/icono-180.png']) {
+      assert.equal((await pedir('127.0.0.1', puerto, ruta, { host, extra: comoServe(DUENO) })).status, 200, ruta);
+    }
+    const f = JSON.parse((await pedir('127.0.0.1', puerto, '/api/estado', { host, extra: comoServe(DUENO) })).cuerpo);
+    assert.equal(f.agentes.length, 1);
+    assert.equal((await pedir('127.0.0.1', puerto, '/api/estado', { host: NOMBRE, extra: comoServe('Dueno@Example.COM') })).status, 200, 'el login no distingue mayúsculas');
+    // lo que no es el dueño por serve: otra persona, sin cabecera, dos logins, la cabecera vacía, solo el nombre
+    const malos = [
+      ['otra persona', comoServe('otra@example.com')],
+      ['parecida', comoServe(`${DUENO}.evil.com`)],
+      ['sin cabecera', { 'X-Forwarded-For': '100.101.102.103' }],
+      ['nada', {}],
+      ['dos logins', { 'Tailscale-User-Login': [DUENO, 'otra@example.com'] }],
+      ['vacía', { 'Tailscale-User-Login': '' }],
+      ['solo el nombre', { 'Tailscale-User-Name': 'Dueño' }],
+      ['una llave', { 'X-Pets-Office-Key': 'A'.repeat(32) }],
+    ];
+    for (const [caso, extra] of malos) {
+      for (const ruta of ['/api/estado', '/api/eventos', '/', '/manifest.webmanifest']) {
+        const r = await pedir('127.0.0.1', puerto, ruta, { host, extra });
+        assert.equal(r.status, 403, `${caso} en ${ruta} respondió ${r.status}`);
+        assert.doesNotMatch(r.cuerpo, /tienda|carrito|agentes/);
+      }
+    }
+    // una Host ajena no pasa ni con el dueño
+    for (const h of ['malo.example', `malo.example:4747`, `${NOMBRE}:4748`, `otro.${NOMBRE}:4747`]) {
+      assert.equal((await pedir('127.0.0.1', puerto, '/api/estado', { host: h, extra: comoServe(DUENO) })).status, 403, h);
+    }
+    // la terminal: el link fijo sin llave, el QR y el comando de serve para pegar (sin correrlo)
+    assert.match(salida, /https:\/\/mi-pc\.mi-red\.ts\.net:4747\//);
+    assert.doesNotMatch(salida, /llave=/);
+    assert.match(salida, /[▀▄█]{20,}/, 'no hay QR');
+    assert.ok(salida.includes(`tailscale serve --bg --https=4747 http://127.0.0.1:${puerto}`), 'no dice el comando de serve');
+    assert.match(salida, /tailscale serve status/);
+    assert.deepEqual(ts.llamadas(), ['serve status --json'], 'la oficina corrió algo más que leer Tailscale');
+  } finally {
+    p.kill();
+    fs.rmSync(ts.dir, { recursive: true, force: true });
+  }
+});
+
+test('v5 celular: escucha solo en 127.0.0.1, y el nombre y el dueño salen de `tailscale status --json`', async () => {
+  const ts = tailscaleFalso({
+    status: { Self: { DNSName: 'victus.ejemplo.ts.net.', UserID: 77 }, User: { 77: { LoginName: 'yo@example.com' }, 5: { LoginName: 'otro@example.com' } } },
+  });
+  const { p, puerto, salida } = await arrancarCelular([], { path: `${ts.dir}:${process.env.PATH}` });
+  try {
+    assert.match(salida, /https:\/\/victus\.ejemplo\.ts\.net:4747\//);
+    assert.match(salida, /yo@example\.com/);
+    assert.equal((await pedir('127.0.0.1', puerto, '/api/estado', { host: 'victus.ejemplo.ts.net:4747', extra: comoServe('yo@example.com') })).status, 200);
+    assert.equal((await pedir('127.0.0.1', puerto, '/api/estado', { host: 'victus.ejemplo.ts.net:4747', extra: comoServe('otro@example.com') })).status, 403);
+    if (process.platform === 'linux') await assert.rejects(fetch(`http://127.0.0.2:${puerto}/`, { signal: AbortSignal.timeout(2000) }));
+    assert.deepEqual(ts.llamadas(), ['status --json', 'serve status --json']);
+  } finally {
+    p.kill();
+    fs.rmSync(ts.dir, { recursive: true, force: true });
+  }
+});
+
+test('v5 celular: si `serve` ya apunta a la oficina, lo dice; sin Tailscale ni --owner, o con --host, no arranca', async () => {
+  // el puerto fijo: con serve apuntando a él, la terminal dice que está listo
+  const libre = await new Promise((ok) => {
+    const s = net.createServer().listen(0, '127.0.0.1', () => {
+      const n = s.address().port;
+      s.close(() => ok(n));
+    });
+  });
+  const ts = tailscaleFalso({ serve: { TCP: { 4747: { HTTPS: true } }, Web: { [`${NOMBRE}:4747`]: { Handlers: { '/': { Proxy: `http://127.0.0.1:${libre}` } } } } } });
+  const r = spawn(process.execPath, [CLI, 'phone', '--owner', DUENO, '--allowed-host', NOMBRE, '--port', String(libre), '--lang', 'en'], { env: { ...env(), PATH: `${ts.dir}:${process.env.PATH}` } });
+  try {
+    const salida = await new Promise((ok, mal) => {
+      let s = '';
+      r.stdout.on('data', (d) => ((s += d), /Ctrl\+C/.test(s) && ok(s)));
+      r.on('exit', (c) => mal(new Error(`salió con ${c}: ${s}`)));
+    });
+    assert.match(salida, /✓ tailscale serve is ready/);
+    assert.doesNotMatch(salida, /tailscale serve --bg/);
+    // con el puerto ocupado (por esa misma oficina) no prueba otro: serve apunta a ese
+    const otra = spawnSync(process.execPath, [CLI, 'phone', '--owner', DUENO, '--allowed-host', NOMBRE, '--port', String(libre), '--lang', 'en'], { env: { ...env(), PATH: `${ts.dir}:${process.env.PATH}` }, encoding: 'utf8', timeout: 10_000 });
+    assert.equal(otra.status, 1);
+    assert.match(otra.stderr, new RegExp(`port ${libre} is busy`));
+  } finally {
+    r.kill();
+    fs.rmSync(ts.dir, { recursive: true, force: true });
+  }
+  // sin Tailscale en el PATH y sin --owner: explica qué falta
+  const vacio = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-office-sin-ts-'));
+  try {
+    const sin = spawnSync(process.execPath, [CLI, 'phone', '--port', '0', '--lang', 'en'], { env: { ...env(), PATH: vacio }, encoding: 'utf8', timeout: 10_000 });
+    assert.equal(sin.status, 1);
+    assert.match(sin.stderr, /--owner/);
+  } finally {
+    fs.rmSync(vacio, { recursive: true, force: true });
+  }
+  const conHost = spawnSync(process.execPath, [CLI, 'phone', '--owner', DUENO, '--allowed-host', NOMBRE, '--host', IP], { env: env(), encoding: 'utf8', timeout: 10_000 });
+  assert.equal(conHost.status, 1);
+  assert.match(conHost.stderr, /127\.0\.0\.1/);
+});
+
+test('v5: las cabeceras de Tailscale no abren nada con --host (ni con la llave) ni en el modo de siempre', async () => {
+  const { p, ip, puerto, llave } = await arrancar(['--host', IP]);
+  try {
+    assert.equal((await pedir(ip, puerto, '/api/estado', { llave })).status, 200);
+    for (const extra of [comoServe(DUENO), { 'Tailscale-User-Login': DUENO }, { 'Tailscale-Headers-Info': 'x' }]) {
+      for (const ruta of ['/api/estado', '/api/eventos', '/']) {
+        assert.equal((await pedir(ip, puerto, ruta, { llave, extra })).status, 403, `${JSON.stringify(extra)} con llave en ${ruta}`);
+        assert.equal((await pedir(ip, puerto, ruta, { extra })).status, 403, `${JSON.stringify(extra)} sin llave en ${ruta}`);
+      }
+    }
+  } finally {
+    p.kill();
+  }
+  // el modo de siempre (sin llave, solo este equipo): el dueño "por serve" tampoco entra
+  const q = spawn(process.execPath, [CLI, '--puerto', '0'], { env: env() });
+  try {
+    const puertoLocal = await new Promise((ok, mal) => {
+      let s = '';
+      q.stdout.on('data', (d) => ((s += d), /Ctrl\+C/.test(s) && ok(Number(s.match(/127\.0\.0\.1:(\d+)/)[1]))));
+      q.on('exit', (c) => mal(new Error(`salió con ${c}: ${s}`)));
+    });
+    for (const ruta of ['/api/estado', '/']) assert.equal((await pedir('127.0.0.1', puertoLocal, ruta, { extra: { 'Tailscale-User-Login': DUENO } })).status, 403, ruta);
+  } finally {
+    q.kill();
+  }
+});
+
+test('v5 celular: esDelDueno pide un solo login igual al del dueño y que la conexión sea de este equipo', async () => {
+  const { esDelDueno, iniciarServidor } = await import(path.join(RAIZ, 'dist', 'servidor.js'));
+  const req = (login, remoteAddress = '127.0.0.1') => ({ headers: login === undefined ? {} : { 'tailscale-user-login': login }, socket: { remoteAddress } });
+  assert.equal(esDelDueno(req(DUENO), DUENO), true);
+  assert.equal(esDelDueno(req(` ${DUENO.toUpperCase()} `, '::ffff:127.0.0.1'), DUENO), true);
+  assert.equal(esDelDueno(req(DUENO, '100.101.102.103'), DUENO), false, 'desde otra IP no es serve de este equipo');
+  assert.equal(esDelDueno(req(undefined), DUENO), false);
+  assert.equal(esDelDueno(req(`${DUENO}, ${DUENO}`), DUENO), false);
+  assert.equal(esDelDueno(req(['a', 'b']), DUENO), false);
+  assert.equal(esDelDueno(req('otra@example.com'), DUENO), false);
+  // el servidor no deja armar el modo celular escuchando fuera de 127.0.0.1, sin nombre o con llave
+  const cfg = { cuentas: [], minutos: 60 };
+  assert.throws(() => iniciarServidor(cfg, '.', 0, { dueno: DUENO, nombres: [NOMBRE], host: '100.101.102.103' }), /127\.0\.0\.1/);
+  assert.throws(() => iniciarServidor(cfg, '.', 0, { dueno: DUENO }), /name/);
+  assert.throws(() => iniciarServidor(cfg, '.', 0, { dueno: DUENO, nombres: [NOMBRE], llave: 'x'.repeat(32) }), /key/);
+});
+
+test('v5 celular (revisión): otra persona con cuenta en este equipo no entra mandando la cabecera directo a 127.0.0.1', async () => {
+  const { uidDelOtroLado, conexionDeConfianza } = await import(path.join(RAIZ, 'dist', 'servidor.js'));
+  // /proc/net/tcp: la conexión de 127.0.0.1:51000 (el cliente) a 127.0.0.1:4748 (la oficina, puerto 0x128C)
+  const tabla = (uidCliente) => [
+    '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode',
+    '   0: 0100007F:128C 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 11 1',
+    // una conexión vieja con los mismos puertos, en TIME_WAIT (06): uid 0 e inodo 0, no cuenta
+    '   9: 0100007F:C738 0100007F:128C 06 00000000:00000000 03:00000000 00000000     0        0 0 3',
+    `   1: 0100007F:C738 0100007F:128C 01 00000000:00000000 00:00000000 00000000  ${uidCliente}        0 12 1`,
+    '   2: 0100007F:128C 0100007F:C738 01 00000000:00000000 00:00000000 00000000  1000        0 13 1',
+  ].join('\n');
+  assert.equal(uidDelOtroLado(tabla(0), 51000, 4748), 0);
+  assert.equal(uidDelOtroLado(tabla(1001), 51000, 4748), 1001);
+  assert.equal(uidDelOtroLado(tabla(0), 51001, 4748), undefined);
+  const socket = () => ({ remotePort: 51000, localPort: 4748 });
+  assert.equal(conexionDeConfianza(socket(), () => tabla(0), 1000, 'linux'), true, 'tailscaled (root) no entró');
+  assert.equal(conexionDeConfianza(socket(), () => tabla(1000), 1000, 'linux'), true, 'el mismo usuario no entró');
+  assert.equal(conexionDeConfianza(socket(), () => tabla(1001), 1000, 'linux'), false, 'otro usuario entró');
+  assert.equal(conexionDeConfianza(socket(), () => '', 1000, 'linux'), false, 'sin la fila, entró');
+  assert.equal(conexionDeConfianza(socket(), () => { throw new Error('sin /proc'); }, 1000, 'linux'), false);
+  // y la conexión de verdad de esta prueba (el mismo usuario) sí se reconoce en el /proc real
+  if (process.platform === 'linux') {
+    const srv = http.createServer((req, res) => res.end(String(conexionDeConfianza(req.socket))));
+    await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+    try {
+      const r = await pedir('127.0.0.1', srv.address().port, '/');
+      assert.equal(r.cuerpo, 'true');
+    } finally {
+      srv.close();
+    }
+  }
+});
+
+test('v5: la llave fija se crea una vez con permisos 0600, sirve en el siguiente arranque y --rotate la cambia', { skip: process.platform === 'win32' && 'permisos de Unix' }, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-office-llave-'));
+  const archivo = path.join(home, '.config', 'pets-office', 'llave');
+  const con = async (args) => {
+    const { p, llave, salida } = await new Promise((ok, mal) => {
+      const p = spawn(process.execPath, [CLI, '--puerto', '0', '--host', IP, '--lang', 'en', ...args], { env: { ...env(), HOME: home } });
+      let s = '';
+      p.stdout.on('data', (d) => {
+        s += d;
+        const m = s.match(/#llave=([A-Za-z0-9_-]+)/);
+        if (m && /Ctrl\+C/.test(s)) ok({ p, llave: m[1], salida: s });
+      });
+      p.on('exit', (c) => mal(new Error(`salió con ${c}: ${s}`)));
+    });
+    p.kill();
+    return { llave, salida };
+  };
+  try {
+    const a = await con([]);
+    assert.equal(fs.readFileSync(archivo, 'utf8').trim(), a.llave);
+    assert.equal(fs.statSync(archivo).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(path.dirname(archivo)).mode & 0o777, 0o700);
+    assert.ok(a.llave.length >= 32);
+    assert.match(a.salida, /fixed/);
+    assert.equal((await con([])).llave, a.llave, 'la llave cambió sin --rotate');
+    const b = await con(['--rotate']);
+    assert.notEqual(b.llave, a.llave);
+    assert.match(b.salida, /New key/);
+    assert.equal((await con([])).llave, b.llave);
+    // si quedó legible para otros, se cierra a 0600 sin cambiarla
+    fs.chmodSync(archivo, 0o644);
+    assert.equal((await con([])).llave, b.llave);
+    assert.equal(fs.statSync(archivo).mode & 0o777, 0o600);
+    // una llave rota (o vacía) se cambia por una buena
+    fs.writeFileSync(archivo, 'corta\n');
+    assert.match((await con([])).llave, /^[A-Za-z0-9_-]{32,}$/);
+    // si es un enlace, no se sigue: se reemplaza el enlace y el archivo al que apuntaba queda igual
+    const ajeno = path.join(home, 'ajeno.txt');
+    fs.writeFileSync(ajeno, 'B'.repeat(40));
+    fs.rmSync(archivo);
+    fs.symlinkSync(ajeno, archivo);
+    const c = await con([]);
+    assert.notEqual(c.llave, 'B'.repeat(40));
+    assert.equal(fs.readFileSync(ajeno, 'utf8'), 'B'.repeat(40));
+    assert.ok(!fs.lstatSync(archivo).isSymbolicLink());
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('v5 (revisión): varios primeros arranques a la vez terminan con la misma llave', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pets-office-carrera-'));
+  const archivo = path.join(dir, 'pets-office', 'llave');
+  const guion = `import { llaveFija } from ${JSON.stringify(path.join(RAIZ, 'dist', 'llave.js'))};\nconsole.log(llaveFija({ archivo: ${JSON.stringify(archivo)} }).llave);`;
+  try {
+    for (let vuelta = 0; vuelta < 3; vuelta++) {
+      fs.rmSync(path.dirname(archivo), { recursive: true, force: true });
+      const salidas = await Promise.all(
+        Array.from({ length: 6 }, () => new Promise((ok, mal) => {
+          const p = spawn(process.execPath, ['--input-type=module', '-e', guion]);
+          let s = '';
+          p.stdout.on('data', (d) => (s += d));
+          p.on('exit', (c) => (c === 0 ? ok(s.trim()) : mal(new Error(`salió con ${c}`))));
+        })),
+      );
+      assert.equal(new Set(salidas).size, 1, `quedaron llaves distintas: ${salidas.join(' ')}`);
+      assert.equal(fs.readFileSync(archivo, 'utf8').trim(), salidas[0]);
+      assert.deepEqual(fs.readdirSync(path.dirname(archivo)), ['llave'], 'quedaron temporales');
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v5: el manifest y el ícono para la pantalla de inicio, sin ningún secreto en la dirección que abren', async () => {
+  const web = path.join(RAIZ, 'dist', 'web');
+  const m = JSON.parse(fs.readFileSync(path.join(web, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(m.display, 'standalone');
+  assert.equal(m.start_url, './');
+  assert.doesNotMatch(JSON.stringify(m), /llave|key|token/i);
+  for (const u of [m.start_url, m.scope]) assert.doesNotMatch(u, /[#?]/, 'la dirección del ícono lleva algo más');
+  for (const i of m.icons) assert.ok(fs.readFileSync(path.join(web, i.src)).subarray(1, 4).toString() === 'PNG', i.src);
+  const html = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  assert.match(html, /rel="apple-touch-icon" href="\.\/icono-180\.png"/);
+  assert.equal(fs.readFileSync(path.join(web, 'icono-180.png')).readUInt32BE(16), 180);
+  // se sirve con su tipo, y con llave también se ve sin ella (no trae datos, como la página)
+  const { p, ip, puerto } = await arrancar(['--host', IP]);
+  try {
+    const r = await pedir(ip, puerto, '/manifest.webmanifest');
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['content-type'], 'application/manifest+json');
+  } finally {
+    p.kill();
+  }
+});

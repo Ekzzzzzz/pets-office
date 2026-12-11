@@ -1,7 +1,9 @@
 // Servidor web mínimo, sin dependencias: solo node:http.
 // - Por defecto escucha SOLO en 127.0.0.1.
-// - Con --host <ip> (v1.1, para verla desde el celular) escucha SOLO en esa IP y exige una llave
-//   que se genera al arrancar: sin ella, los datos (API y eventos) responden 401.
+// - Con --host <ip> (v1.1) escucha SOLO en esa IP y exige la llave (fija desde la v5, ver llave.ts):
+//   sin ella, los datos (API y eventos) responden 401. Las cabeceras de Tailscale ahí no abren nada.
+// - Modo celular (v5): escucha SOLO en 127.0.0.1 detrás de `tailscale serve` y abre, sin llave, solo
+//   para el login de Tailscale del dueño (Tailscale-User-Login); todo lo demás recibe 403.
 // - Rechaza cabeceras Host que no sean la dirección en la que escucha (protege de "DNS rebinding").
 // - Sin llave, rechaza lo que llega por un proxy (cabeceras de reenvío, HTTP/1.0 o "Connection: close"): sin llave es solo para este equipo.
 // - Solo GET. Avisa a la página con Server-Sent Events cuando cambia algo.
@@ -23,6 +25,7 @@ const TIPOS: Record<string, string> = {
   '.png': 'image/png',
   '.json': 'application/json',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const SEGURIDAD = {
@@ -64,14 +67,74 @@ export function ipDeHost(valor: string, interfaces = os.networkInterfaces()): st
   return ip;
 }
 
-export function hostPermitido(host: string | undefined, puerto: number, ip?: string, nombres: string[] = []): boolean {
+export function hostPermitido(host: string | undefined, puerto: number, ip?: string, nombres: string[] = [], publico?: number): boolean {
   if (!host) return false;
   const bases = ip ? [enUrl(ip)] : ['127.0.0.1', 'localhost', '[::1]'];
   // en el puerto 80 el navegador manda la cabecera Host sin el puerto
   const validos = bases.flatMap((b) => (puerto === 80 ? [b, `${b}:80`] : [`${b}:${puerto}`]));
-  // --allowed-host: el nombre que manda `tailscale serve` (HTTPS en el 443, sin puerto en la cabecera)
-  for (const n of nombres) validos.push(n, `${n}:443`);
+  // --allowed-host: el nombre que manda `tailscale serve` (HTTPS en el 443, sin puerto en la cabecera);
+  // en el modo celular, también con el puerto público de `serve --https=<puerto>` (4747)
+  for (const n of nombres) validos.push(n, `${n}:443`, ...(publico ? [`${n}:${publico}`] : []));
   return validos.includes(host.toLowerCase());
+}
+
+/** La cabecera que pone `tailscale serve` con el login de quien abre (y que borra si la manda el cliente). */
+export const CABECERA_DUENO = 'tailscale-user-login';
+
+/**
+ * Modo celular (v5): ¿la petición la trae `tailscale serve` de parte del dueño? Tiene que llegar desde este equipo
+ * (serve se conecta desde 127.0.0.1) con un solo Tailscale-User-Login, igual al del dueño. Las peticiones que no
+ * pasan por serve no traen esa cabecera; serve borra la que mande el navegador.
+ */
+export function esDelDueno(req: Pick<http.IncomingMessage, 'headers'> & { socket: { remoteAddress?: string } }, dueno: string): boolean {
+  const login = req.headers[CABECERA_DUENO];
+  return typeof login === 'string' && LOOPBACK.test(req.socket.remoteAddress ?? '') && igual(login.trim().toLowerCase(), dueno.trim().toLowerCase());
+}
+
+const DE_TAILSCALE = /^tailscale-/;
+
+/**
+ * Linux: el uid del proceso que abrió el otro extremo de una conexión a 127.0.0.1, según /proc/net/tcp (la fila
+ * cuyo local es el puerto del cliente y cuyo remoto es el nuestro). undefined si no está.
+ */
+export function uidDelOtroLado(tabla: string, puertoCliente: number, puertoNuestro: number): number | undefined {
+  const hex = (p: number) => `0100007F:${p.toString(16).toUpperCase().padStart(4, '0')}`;
+  for (const fila of tabla.split('\n')) {
+    const c = fila.trim().split(/\s+/);
+    // solo una conexión viva (01 = ESTABLISHED) y con dueño (inodo): una en TIME_WAIT dice uid 0 sin serlo
+    if (c[1] === hex(puertoCliente) && c[2] === hex(puertoNuestro) && c[3] === '01' && Number(c[9]) > 0) {
+      const uid = Number(c[7]);
+      return Number.isInteger(uid) ? uid : undefined;
+    }
+  }
+  return undefined;
+}
+
+const confianza = new WeakMap<object, boolean>();
+
+/**
+ * Modo celular: ¿la conexión la abrió `tailscaled` (root) o este mismo usuario? Así otra persona con cuenta en
+ * este equipo no puede mandar Tailscale-User-Login directo a 127.0.0.1 (este usuario y root ya pueden leer las
+ * sesiones). Solo en Linux, donde se puede saber; en otros sistemas no se comprueba (lo dice el README).
+ */
+export function conexionDeConfianza(
+  socket: { remotePort?: number; localPort?: number },
+  leer = () => fs.readFileSync('/proc/net/tcp', 'utf8'),
+  uidPropio = process.getuid?.(),
+  plataforma: string = process.platform,
+): boolean {
+  if (plataforma !== 'linux') return true;
+  const visto = confianza.get(socket);
+  if (visto !== undefined) return visto;
+  let uid: number | undefined;
+  try {
+    uid = socket.remotePort && socket.localPort ? uidDelOtroLado(leer(), socket.remotePort, socket.localPort) : undefined;
+  } catch {
+    uid = undefined;
+  }
+  const si = uid !== undefined && (uid === 0 || uid === uidPropio);
+  confianza.set(socket, si);
+  return si;
 }
 
 /** Lo más que puede quedar esperando para un cliente de /api/eventos que dejó de leer (un celular dormido, por ejemplo). */
@@ -129,7 +192,10 @@ export interface OpcionesServidor {
   intervaloMs?: number;
   host?: string; // la IP de --host; sin ella, 127.0.0.1
   nombres?: string[]; // --allowed-host (tailscale serve)
-  llave?: string; // obligatoria si hay host o nombres
+  llave?: string; // obligatoria si hay host o nombres (salvo en el modo celular)
+  dueno?: string; // modo celular: el login de Tailscale que entra sin llave (solo escuchando en 127.0.0.1)
+  publico?: number; // modo celular: el puerto de `tailscale serve --https=<puerto>`
+  puertoFijo?: boolean; // si el puerto está ocupado, falla en vez de probar el siguiente (serve apunta a ese)
 }
 
 export interface Servidor {
@@ -142,7 +208,13 @@ export function iniciarServidor(cfg: Config, dirWeb: string, puertoPedido: numbe
   const ip = op.host;
   const llave = op.llave;
   const nombres = op.nombres ?? [];
-  if ((ip || nombres.length) && !llave) throw new Error('Opening the office to the network requires a key');
+  const dueno = op.dueno?.trim() || undefined;
+  if (dueno) {
+    // la identidad de Tailscale solo vale si nada más que `serve` (en este equipo) puede llegar a la oficina
+    if (ip) throw new Error('The phone mode only listens on 127.0.0.1 (it cannot be used with --host)');
+    if (!nombres.length) throw new Error('The phone mode needs the Tailscale name of this computer');
+    if (llave) throw new Error('The phone mode does not use a key');
+  } else if ((ip || nombres.length) && !llave) throw new Error('Opening the office to the network requires a key');
   const clientes = new Set<Cliente>();
   let ultimo = '';
   let puerto = puertoPedido;
@@ -160,11 +232,22 @@ export function iniciarServidor(cfg: Config, dirWeb: string, puertoPedido: numbe
   });
 
   function atender(req: http.IncomingMessage, res: http.ServerResponse) {
-    if (!hostPermitido(req.headers.host, puerto, ip, nombres)) {
+    if (!hostPermitido(req.headers.host, puerto, ip, nombres, dueno ? op.publico : undefined)) {
       res.writeHead(403, SEGURIDAD).end('Pets Office does not answer at this address.');
       return;
     }
-    if (!llave && pareceProxy(req)) {
+    if (dueno) {
+      // Modo celular: entra solo el dueño, por `tailscale serve`. Todo lo demás (otra persona, sin cabecera,
+      // directo a 127.0.0.1) recibe 403, también la página: no hay llave que sirva de otra puerta.
+      if (!esDelDueno(req, dueno) || !conexionDeConfianza(req.socket)) {
+        res.writeHead(403, SEGURIDAD).end('Pets Office (phone mode) only opens for its owner, through `tailscale serve`.');
+        return;
+      }
+    } else if (ip && Object.keys(req.headers).some((h) => DE_TAILSCALE.test(h))) {
+      // Con --host nadie legítimo manda cabeceras de Tailscale (serve apunta a 127.0.0.1): no abren nada.
+      res.writeHead(403, SEGURIDAD).end('Pets Office does not take Tailscale headers when it listens on --host.');
+      return;
+    } else if (!llave && pareceProxy(req)) {
       res.writeHead(403, SEGURIDAD).end('Without a key Pets Office only answers this computer. Behind a proxy or a tunnel, start it with --allowed-host (it asks for a key).');
       return;
     }
@@ -225,7 +308,7 @@ export function iniciarServidor(cfg: Config, dirWeb: string, puertoPedido: numbe
   return new Promise((resolve, reject) => {
     let intentos = 0;
     server.on('error', (e: NodeJS.ErrnoException) => {
-      if (e.code === 'EADDRINUSE' && puertoPedido !== 0 && intentos < 10) {
+      if (e.code === 'EADDRINUSE' && puertoPedido !== 0 && !op.puertoFijo && intentos < 10) {
         intentos++;
         puerto++;
         server.listen(puerto, ip ?? HOST);

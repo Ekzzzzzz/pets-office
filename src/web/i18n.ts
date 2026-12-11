@@ -151,14 +151,15 @@ const en = {
   pzHecho: 'DONE',
   pzEnCurso: 'DOING',
   pzEspera: 'YOU',
-  // v4: más mascotas, "hazla tuya" y sonido
+  // v4: más mascotas, personalización y sonido
   m_oso: 'Bear',
   m_panda: 'Panda',
   m_mapache: 'Raccoon',
   m_buho: 'Owl',
   m_pollito: 'Chick',
   m_rana: 'Frog',
-  personalizar: 'Make it yours',
+  personalizar: 'Customize',
+  p_titulo: 'Pick your characters',
   p_ayuda: 'Pick the pet for each account and dress it up. It is saved in this browser.',
   p_mascota: 'Pet',
   p_accesorios: 'Accessories',
@@ -178,6 +179,29 @@ const en = {
   sonido: 'Sound',
   sonidoPrender: 'Turn sound on',
   sonidoApagar: 'Turn sound off',
+  // v5: el menú del celular
+  menu: 'Menu',
+  menuAbrir: 'Open menu',
+  menuCerrar: 'Close menu',
+  si: 'On',
+  no: 'Off',
+  // v5: las marcas de siempre también son accesorios, y el CEO se viste
+  a_audifonosGerente: 'Manager headset',
+  a_lentes: 'Glasses',
+  a_lentesSol: 'Sunglasses',
+  a_destello: 'Sparkle',
+  a_corona: 'Crown',
+  a_corbata: 'Tie',
+  r_ceo: 'CEO',
+  r_gerente: 'Manager',
+  r_jefe: 'Lead developer',
+  r_codex: 'Codex',
+  r_gemini: 'Gemini',
+  // v5 (puesto): el puesto lo escribe la persona, y la tiara del CEO
+  p_puesto: 'Job title',
+  p_puestoAyuda: 'Up to {n} characters. Leave it empty to use the usual one.',
+  a_tiara: 'Tiara',
+  p_puestoOculto: 'Job titles stay hidden while names are hidden.',
 };
 export type Clave = keyof typeof en;
 
@@ -222,13 +246,18 @@ const es: Record<Clave, string> = {
   tvTerminaron: '{n} terminaron y descansan', tvProyecto: 'El proyecto con más trabajo: {p}', tvTranquilo: 'Un día tranquilo en la oficina',
   pzHecho: 'HECHO', pzEnCurso: 'EN CURSO', pzEspera: 'TÚ',
   m_oso: 'Osito', m_panda: 'Panda', m_mapache: 'Mapache', m_buho: 'Búho', m_pollito: 'Pollito', m_rana: 'Ranita',
-  personalizar: 'Hazla tuya', p_ayuda: 'Elige la mascota de cada cuenta y vístela. Se guarda en este navegador.',
+  personalizar: 'Personaliza', p_titulo: 'Escoge tus personajes', p_ayuda: 'Elige la mascota de cada cuenta y vístela. Se guarda en este navegador.',
   p_mascota: 'Mascota', p_accesorios: 'Accesorios',
   a_gorroNavidad: 'Gorro de Papá Noel', a_bufanda: 'Bufanda', a_sueter: 'Suéter navideño', a_gorro: 'Gorro de lana', a_audifonos: 'Audífonos', a_corbatin: 'Corbatín',
   p_navidad: 'Paquete navideño', p_navidadAyuda: 'Gorro de Papá Noel y bufanda para todas, y lucecitas y un arbolito en la oficina.',
   p_quitarNavidad: 'Quitar el paquete navideño', p_decoracion: 'Lucecitas y arbolito en la oficina', p_original: 'Volver a la original', p_cerrar: 'Cerrar',
   p_sinCuentas: 'Todavía no hay cuentas: las mascotas aparecen aquí cuando un agente trabaja.',
   sonido: 'Sonido', sonidoPrender: 'Prender el sonido', sonidoApagar: 'Apagar el sonido',
+  menu: 'Menú', menuAbrir: 'Abrir el menú', menuCerrar: 'Cerrar el menú', si: 'Prendido', no: 'Apagado',
+  a_audifonosGerente: 'Audífonos de gerente', a_lentes: 'Lentes', a_lentesSol: 'Lentes de sol', a_destello: 'Destello', a_corona: 'Corona', a_corbata: 'Corbata',
+  r_ceo: 'CEO', r_gerente: 'Gerente', r_jefe: 'Jefe de desarrollo', r_codex: 'Codex', r_gemini: 'Gemini',
+  p_puesto: 'Puesto', p_puestoAyuda: 'Hasta {n} letras. Vacío, vuelve el de siempre.', a_tiara: 'Tiara',
+  p_puestoOculto: 'Con los nombres ocultos, los puestos tampoco se ven.',
 };
 
 const ptBR: Record<Clave, string> = {
@@ -270,13 +299,18 @@ const ptBR: Record<Clave, string> = {
   tvTerminaron: '{n} terminaram e descansam', tvProyecto: 'Projeto mais ocupado: {p}', tvTranquilo: 'Um dia tranquilo no escritório',
   pzHecho: 'FEITO', pzEnCurso: 'FAZENDO', pzEspera: 'VOCÊ',
   m_oso: 'Ursinho', m_panda: 'Panda', m_mapache: 'Guaxinim', m_buho: 'Coruja', m_pollito: 'Pintinho', m_rana: 'Sapinho',
-  personalizar: 'Deixe do seu jeito', p_ayuda: 'Escolha o bichinho de cada conta e vista-o. Fica salvo neste navegador.',
+  personalizar: 'Personalize', p_titulo: 'Escolha seus personagens', p_ayuda: 'Escolha o bichinho de cada conta e vista-o. Fica salvo neste navegador.',
   p_mascota: 'Bichinho', p_accesorios: 'Acessórios',
   a_gorroNavidad: 'Gorro de Papai Noel', a_bufanda: 'Cachecol', a_sueter: 'Suéter natalino', a_gorro: 'Gorro de lã', a_audifonos: 'Fones de ouvido', a_corbatin: 'Gravata-borboleta',
   p_navidad: 'Pacote de Natal', p_navidadAyuda: 'Gorro de Papai Noel e cachecol para todos, e luzinhas e uma arvorezinha no escritório.',
   p_quitarNavidad: 'Tirar o pacote de Natal', p_decoracion: 'Luzinhas e árvore no escritório', p_original: 'Voltar ao original', p_cerrar: 'Fechar',
   p_sinCuentas: 'Ainda não há contas: os bichinhos aparecem aqui quando um agente trabalha.',
   sonido: 'Som', sonidoPrender: 'Ligar o som', sonidoApagar: 'Desligar o som',
+  menu: 'Menu', menuAbrir: 'Abrir o menu', menuCerrar: 'Fechar o menu', si: 'Ligado', no: 'Desligado',
+  a_audifonosGerente: 'Headset de gerente', a_lentes: 'Óculos', a_lentesSol: 'Óculos de sol', a_destello: 'Brilho', a_corona: 'Coroa', a_corbata: 'Gravata',
+  r_ceo: 'CEO', r_gerente: 'Gerente', r_jefe: 'Chefe de desenvolvimento', r_codex: 'Codex', r_gemini: 'Gemini',
+  p_puesto: 'Cargo', p_puestoAyuda: 'Até {n} caracteres. Vazio, volta o de sempre.', a_tiara: 'Tiara',
+  p_puestoOculto: 'Com os nomes ocultos, os cargos também não aparecem.',
 };
 
 const zhCN: Record<Clave, string> = {
@@ -312,13 +346,18 @@ const zhCN: Record<Clave, string> = {
   tvTerminaron: '{n} 个已完成，正在休息', tvProyecto: '最忙的项目：{p}', tvTranquilo: '办公室平静的一天',
   pzHecho: '完成', pzEnCurso: '进行中', pzEspera: '等你',
   m_oso: '小熊', m_panda: '熊猫', m_mapache: '浣熊', m_buho: '猫头鹰', m_pollito: '小鸡', m_rana: '小青蛙',
-  personalizar: '装扮办公室', p_ayuda: '为每个账号选一只宠物并给它打扮。设置保存在这个浏览器里。',
+  personalizar: '自定义', p_titulo: '选择你的角色', p_ayuda: '为每个账号选一只宠物并给它打扮。设置保存在这个浏览器里。',
   p_mascota: '宠物', p_accesorios: '配饰',
   a_gorroNavidad: '圣诞帽', a_bufanda: '围巾', a_sueter: '圣诞毛衣', a_gorro: '毛线帽', a_audifonos: '耳机', a_corbatin: '领结',
   p_navidad: '圣诞套装', p_navidadAyuda: '每只宠物都戴上圣诞帽和围巾，办公室里挂上小彩灯、摆一棵小圣诞树。',
   p_quitarNavidad: '取下圣诞套装', p_decoracion: '办公室里的彩灯和圣诞树', p_original: '恢复原样', p_cerrar: '关闭',
   p_sinCuentas: '还没有账号：有代理工作时，宠物就会出现在这里。',
   sonido: '声音', sonidoPrender: '打开声音', sonidoApagar: '关闭声音',
+  menu: '菜单', menuAbrir: '打开菜单', menuCerrar: '关闭菜单', si: '开', no: '关',
+  a_audifonosGerente: '经理耳麦', a_lentes: '眼镜', a_lentesSol: '墨镜', a_destello: '闪光', a_corona: '皇冠', a_corbata: '领带',
+  r_ceo: 'CEO', r_gerente: '经理', r_jefe: '开发主管', r_codex: 'Codex', r_gemini: 'Gemini',
+  p_puesto: '职位', p_puestoAyuda: '最多 {n} 个字。留空则恢复默认。', a_tiara: '小皇冠',
+  p_puestoOculto: '隐藏名称时，职位也会隐藏。',
 };
 
 const it: Record<Clave, string> = {
@@ -360,13 +399,18 @@ const it: Record<Clave, string> = {
   tvTerminaron: '{n} hanno finito e riposano', tvProyecto: 'Il progetto più attivo: {p}', tvTranquilo: 'Una giornata tranquilla in ufficio',
   pzHecho: 'FATTO', pzEnCurso: 'IN CORSO', pzEspera: 'TU',
   m_oso: 'Orsetto', m_panda: 'Panda', m_mapache: 'Procione', m_buho: 'Gufo', m_pollito: 'Pulcino', m_rana: 'Ranocchia',
-  personalizar: 'Falla tua', p_ayuda: 'Scegli il cucciolo di ogni account e vestilo. Resta salvato in questo browser.',
+  personalizar: 'Personalizza', p_titulo: 'Scegli i tuoi personaggi', p_ayuda: 'Scegli il cucciolo di ogni account e vestilo. Resta salvato in questo browser.',
   p_mascota: 'Cucciolo', p_accesorios: 'Accessori',
   a_gorroNavidad: 'Cappello di Babbo Natale', a_bufanda: 'Sciarpa', a_sueter: 'Maglione natalizio', a_gorro: 'Berretto di lana', a_audifonos: 'Cuffie', a_corbatin: 'Papillon',
   p_navidad: 'Pacchetto natalizio', p_navidadAyuda: 'Cappello di Babbo Natale e sciarpa per tutti, più lucine e un alberello in ufficio.',
   p_quitarNavidad: 'Togli il pacchetto natalizio', p_decoracion: 'Lucine e alberello in ufficio', p_original: "Torna all'originale", p_cerrar: 'Chiudi',
   p_sinCuentas: 'Ancora nessun account: i cuccioli compaiono qui quando un agente lavora.',
   sonido: 'Suono', sonidoPrender: 'Attiva il suono', sonidoApagar: 'Disattiva il suono',
+  menu: 'Menu', menuAbrir: 'Apri il menu', menuCerrar: 'Chiudi il menu', si: 'Attivo', no: 'Spento',
+  a_audifonosGerente: 'Cuffie da manager', a_lentes: 'Occhiali', a_lentesSol: 'Occhiali da sole', a_destello: 'Scintilla', a_corona: 'Corona', a_corbata: 'Cravatta',
+  r_ceo: 'CEO', r_gerente: 'Manager', r_jefe: 'Responsabile dello sviluppo', r_codex: 'Codex', r_gemini: 'Gemini',
+  p_puesto: 'Ruolo', p_puestoAyuda: 'Fino a {n} caratteri. Vuoto, torna quello di sempre.', a_tiara: 'Diadema',
+  p_puestoOculto: 'Con i nomi nascosti, anche i ruoli restano nascosti.',
 };
 
 const ja: Record<Clave, string> = {
@@ -405,13 +449,18 @@ const ja: Record<Clave, string> = {
   tvTerminaron: '{n} 匹が完了して休憩中', tvProyecto: 'いちばん忙しいプロジェクト：{p}', tvTranquilo: 'オフィスは穏やかな一日',
   pzHecho: '完了', pzEnCurso: '作業中', pzEspera: 'あなた',
   m_oso: 'クマ', m_panda: 'パンダ', m_mapache: 'アライグマ', m_buho: 'フクロウ', m_pollito: 'ヒヨコ', m_rana: 'カエル',
-  personalizar: '自分好みに', p_ayuda: 'アカウントごとにペットを選んで、着せ替えできます。このブラウザに保存されます。',
+  personalizar: 'カスタマイズ', p_titulo: 'キャラクターを選ぶ', p_ayuda: 'アカウントごとにペットを選んで、着せ替えできます。このブラウザに保存されます。',
   p_mascota: 'ペット', p_accesorios: 'アクセサリー',
   a_gorroNavidad: 'サンタ帽', a_bufanda: 'マフラー', a_sueter: 'クリスマスセーター', a_gorro: 'ニット帽', a_audifonos: 'ヘッドホン', a_corbatin: '蝶ネクタイ',
   p_navidad: 'クリスマスセット', p_navidadAyuda: 'みんなにサンタ帽とマフラー、オフィスには電飾と小さなツリー。',
   p_quitarNavidad: 'クリスマスセットを外す', p_decoracion: 'オフィスの電飾とツリー', p_original: '元に戻す', p_cerrar: '閉じる',
   p_sinCuentas: 'まだアカウントがありません。エージェントが動くとここにペットが出てきます。',
   sonido: 'サウンド', sonidoPrender: 'サウンドをオンにする', sonidoApagar: 'サウンドをオフにする',
+  menu: 'メニュー', menuAbrir: 'メニューを開く', menuCerrar: 'メニューを閉じる', si: 'オン', no: 'オフ',
+  a_audifonosGerente: 'マネージャーのヘッドセット', a_lentes: 'メガネ', a_lentesSol: 'サングラス', a_destello: 'きらめき', a_corona: '王冠', a_corbata: 'ネクタイ',
+  r_ceo: 'CEO', r_gerente: 'マネージャー', r_jefe: '開発リーダー', r_codex: 'Codex', r_gemini: 'Gemini',
+  p_puesto: '役職', p_puestoAyuda: '{n} 文字まで。空欄にするといつもの役職に戻ります。', a_tiara: 'ティアラ',
+  p_puestoOculto: '名前を隠している間は、役職も表示されません。',
 };
 
 export const DICCIONARIOS: Record<Idioma, Record<Clave, string>> = { en, es, 'pt-BR': ptBR, 'zh-CN': zhCN, it, ja };

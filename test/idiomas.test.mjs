@@ -99,11 +99,11 @@ test('v3: el README principal es en inglés y enlaza las 5 traducciones, que exi
   }
 });
 
-test('privacidad 1.0: cada README dice que tras clonar hay que correr `npm run build`, la versión 1.0.0, la llave con # y los alias como la página', () => {
+test('privacidad 1.0: cada README dice que tras clonar hay que correr `npm run build`, la versión (1.2.0 desde la v5), la llave con # y los alias como la página', () => {
   const archivo = { en: 'README.md', es: 'README.es.md', 'pt-BR': 'README.pt-BR.md', 'zh-CN': 'README.zh-CN.md', it: 'README.it.md', ja: 'README.ja.md' };
   const pkg = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.2.0');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   // instalar desde npm no corre scripts (sin el aviso de allowScripts): se arma al empaquetar
@@ -114,7 +114,7 @@ test('privacidad 1.0: cada README dice que tras clonar hay que correr `npm run b
     const D = DICCIONARIOS[i];
     assert.match(r, /npm install\nnpm run build/, `${archivo[i]}: falta "npm run build" después de clonar`);
     assert.match(r, /`npm run build`.*`prepack`/, `${archivo[i]}: no explica que se arma al empaquetar`);
-    assert.match(r, /pets-office --version {3}# 1\.0\.0/, `${archivo[i]}: no dice la versión`);
+    assert.match(r, /pets-office --version {3}# 1\.2\.0/, `${archivo[i]}: no dice la versión`);
     assert.ok(r.includes('#llave=') && !r.includes('?llave='), `${archivo[i]}: la llave no va después del #`);
     for (const k of ['alProyecto', 'alAgente']) {
       const ej = D[k].replace('{n}', k === 'alProyecto' ? 1 : 2);
@@ -150,5 +150,29 @@ test('revisión v3: cada README dice que "ocultar" es solo para la pantalla y no
     assert.ok(linea.length > 60,`${archivo[i]}: la línea de la casilla no explica qué esconde y qué no`);
     assert.doesNotMatch(r, /one-time key|un solo uso|uso único|monouso|一次性|使い捨て/, `${archivo[i]} promete una llave de un solo uso`);
     assert.match(r, /20\.19\+.*22\.12\+/,`${archivo[i]} no dice qué Node hace falta para armarla desde el código`);
+  }
+});
+
+test('v5: cada README trae el tutorial del celular (phone → serve → QR → pantalla de inicio), la llave fija y los comandos autostart on/off (apagado por defecto)', () => {
+  const archivo = { en: 'README.md', es: 'README.es.md', 'pt-BR': 'README.pt-BR.md', 'zh-CN': 'README.zh-CN.md', it: 'README.it.md', ja: 'README.ja.md' };
+  // "Añadir a pantalla de inicio" como lo llama el iPhone en cada idioma
+  const inicio = { en: 'Add to Home Screen', es: 'Añadir a pantalla de inicio', 'pt-BR': 'Adicionar à Tela de Início', 'zh-CN': '添加到主屏幕', it: 'Aggiungi alla schermata Home', ja: 'ホーム画面に追加' };
+  for (const i of IDIOMAS) {
+    const r = fs.readFileSync(path.join(RAIZ, archivo[i]), 'utf8');
+    // cada paso se busca después del anterior, empezando por la sección del tutorial (`pets-office phone`)
+    let desde = 0;
+    for (const paso of ['pets-office phone', 'tailscale serve --bg --https=4747 http://127.0.0.1:4748', 'QR', inicio[i]]) {
+      const n = r.indexOf(paso, desde);
+      assert.ok(n >= 0, `${archivo[i]}: al tutorial le falta «${paso}» (o no va en orden)`);
+      desde = n + paso.length;
+    }
+    assert.ok(r.includes('tailscale serve status'), `${archivo[i]}: no dice cómo comprobar serve`);
+    assert.ok(r.includes('--https=4747') && r.includes('⚠️'), `${archivo[i]}: no avisa que el 4747 con --https hay que comprobarlo`);
+    for (const o of ['--owner', '--rotate', '~/.config/pets-office/llave']) assert.ok(r.includes(o), `${archivo[i]}: no nombra ${o}`);
+    // el arranque con el equipo: dos comandos de Pets Office (encender y apagar, una línea cada uno), sin unidad para copiar a mano
+    assert.ok(r.includes('pets-office autostart on') && r.includes('pets-office autostart off'), `${archivo[i]}: faltan los comandos autostart on/off`);
+    assert.ok(r.includes('autostart status') && r.includes('--dry-run'), `${archivo[i]}: no dice que status solo mira ni que hay --dry-run`);
+    assert.ok(!r.includes('[Service]') && !r.includes('systemctl --user enable'), `${archivo[i]}: todavía trae la unidad de ejemplo`);
+    assert.doesNotMatch(r, /generated (by|with) AI|made with AI|hech[oa] con (la )?IA|IA generativa/i, `${archivo[i]}: dice que se hizo con IA`);
   }
 });
