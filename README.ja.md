@@ -17,6 +17,8 @@ Pets Office は **Claude Code**（1 つまたは複数のアカウント）、**
 
 **見るだけ、決して触りません。** フックをインストールせず、設定も変えず、エージェントを起動・停止することもありません。エージェントがもともと書き出すセッションファイルを読むだけです。
 
+![クリスマス仕様のオフィスが動くところ（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
 ## ペットの紹介
 
 ![12 種類のペットと、それぞれにクリスマスの帽子とマフラーを着せた見本です。](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
@@ -86,13 +88,6 @@ npm install -g ./pets-office-*.tgz
 ## スクリーンショット
 
 ![6 プロジェクト・30 エージェントのオフィス（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-<details>
-<summary>クリスマス仕様のオフィスのアニメーション</summary>
-
-![クリスマス仕様のオフィスが動くところ（ダミーデータ）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
-
-</details>
 
 ## 特長
 - **プロジェクトごとに 1 部署。** 部署ごとに見た目が違い、ブランチ、作業中の数、返事待ち、失敗の有無を表示します。

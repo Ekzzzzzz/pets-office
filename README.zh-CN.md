@@ -17,6 +17,8 @@ Pets Office 会查看你的 **Claude Code**（一个或多个账号）、**Codex
 
 **只看，不碰。** 不安装 hook，不改你的设置，也从不启动或停止智能体。它只读取智能体本来就会写的会话文件。
 
+![圣诞装扮的办公室在运转（假数据）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
 ## 认识这些宠物
 
 ![12 种宠物，每种都展示了戴上圣诞帽和围巾的样子。](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
@@ -86,13 +88,6 @@ npm install -g ./pets-office-*.tgz
 ## 截图
 
 ![30 个智能体、6 个项目的办公室（假数据）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-<details>
-<summary>圣诞装扮的办公室动图</summary>
-
-![圣诞装扮的办公室在运转（假数据）](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
-
-</details>
 
 ## 功能
 - **每个项目一个部门。** 每个部门外观不同，显示分支、几个在工作、谁在等你、有没有出错。

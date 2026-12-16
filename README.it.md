@@ -17,6 +17,8 @@ Pets Office osserva le tue sessioni di **Claude Code** (uno o più account), di 
 
 **Guarda soltanto, non tocca mai.** Non installa hook, non cambia le tue impostazioni e non avvia né ferma agenti. Legge solo i file di sessione che i tuoi agenti scrivono già.
 
+![L’ufficio natalizio in movimento (dati finti)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
 ## Conosci gli animaletti
 
 ![I 12 animaletti, ciascuno con un’anteprima del cappello e della sciarpa del pacchetto natalizio.](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
@@ -86,13 +88,6 @@ Dopo aver clonato, esegui `npm run build` una volta: `npm install` non genera `d
 ## Schermate
 
 ![L’ufficio con 30 agenti in 6 progetti (dati finti)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-<details>
-<summary>L’ufficio natalizio in movimento</summary>
-
-![L’ufficio natalizio in movimento (dati finti)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
-
-</details>
 
 ## Funzionalità
 - **Un reparto per progetto.** Ognuno ha il suo aspetto e mostra il branch, quanti lavorano, chi ti aspetta e se qualcosa è fallito.

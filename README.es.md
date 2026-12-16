@@ -17,6 +17,8 @@ Pets Office mira tus sesiones de **Claude Code** (una o varias cuentas) de **Cod
 
 **Solo mira, nunca toca.** No instala hooks, no cambia tu configuración y no lanza ni detiene agentes. Solo lee los archivos de sesión que tus agentes ya escriben.
 
+![La oficina navideña en movimiento (datos falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
 ## Conoce a las mascotas
 
 ![Las 12 mascotas, cada una con una muestra del gorro y la bufanda del paquete navideño.](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
@@ -88,13 +90,6 @@ También acepta las opciones en español: `--puerto`, `--cuenta`, `--minutos`, `
 ## Capturas
 
 ![La oficina con 30 agentes en 6 proyectos (datos falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-<details>
-<summary>La oficina navideña en movimiento</summary>
-
-![La oficina navideña en movimiento (datos falsos)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
-
-</details>
 
 ## Qué tiene
 - **Un departamento por proyecto.** Cada uno se ve distinto y te dice su rama, cuántos trabajan, quién te espera y si algo falló.

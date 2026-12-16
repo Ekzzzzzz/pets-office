@@ -17,6 +17,8 @@ Pets Office watches your **Claude Code** sessions (one or more accounts) and you
 
 **Read-only, always.** It installs no hooks, changes none of your settings and never starts or stops an agent. It only reads the session files your agents already write.
 
+![The holiday office in motion (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
+
 ## Meet the pets
 
 ![The 12 pets, each with a preview of the holiday hat and scarf.](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/mascotas.png)
@@ -86,13 +88,6 @@ After cloning, run `npm run build` once: `npm install` does not build `dist/`. T
 ## Screenshots
 
 ![The office with 30 agents in 6 projects (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/escritorio.png)
-
-<details>
-<summary>Holiday office in motion</summary>
-
-![The holiday office in motion (fake data)](https://raw.githubusercontent.com/Ekzzzzzz/pets-office/main/docs/capturas/oficina-navidad.gif)
-
-</details>
 
 ## Features
 - **One department per project.** Each one looks different and tells you its branch, how many pets are working, who is waiting for you and whether something failed.
